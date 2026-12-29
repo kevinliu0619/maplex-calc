@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>装备强化计算器 · 冒险岛（MapleLegends v062）</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --line:#e6e8ec; --text:#1f2329; --sub:#6b7280;
+  --accent:#2f6fed; --accent-soft:#eaf1ff; --good:#0f9d58; --warn:#d9822b; --bad:#d64545;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:2px}
+::-webkit-scrollbar-track{background:transparent}
+header{display:flex;align-items:baseline;gap:10px;padding:14px 20px 10px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .src{font-size:12px;color:var(--sub)}
+main{max-width:1880px;margin:0 auto;padding:0 22px 56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;min-width:0}
+.card h2{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--text);display:flex;align-items:center;gap:8px}
+.card h2 .hint{font-weight:400;color:var(--sub);font-size:12px}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;color:var(--sub)}
+input,select{font:inherit;color:var(--text);background:#fff;border:1px solid var(--line);
+  border-radius:6px;padding:5px 8px;height:30px;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+input[type=number]{width:110px}
+input.sm{width:96px;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--sub);font-weight:500;background:#fafbfc}
+td.num,th.num{text-align:right}
+tr.off td{color:#b6bac2}
+tr.na td{color:#b6bac2}
+/* 售价表：按「至少砸中几张低概率卷」分台阶，底色分区 */
+tr.step-head td{font-size:12px;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+tr.step-head .step-tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;
+  background:#fff;border:1px solid rgba(0,0,0,.07);margin-right:7px}
+tr.step-head .step-sub{font-weight:400;color:var(--sub);margin-left:8px}
+tr.tier-0 td{background:#f4f9f5}
+tr.step-head.tier-0 td{background:#e7f3ea}
+tr.tier-1 td{background:#f2f7fd}
+tr.step-head.tier-1 td{background:#e2ecfb}
+tr.tier-2 td{background:#fff8ee}
+tr.step-head.tier-2 td{background:#fcedd8}
+tr.tier-3 td{background:#fdf2f1}
+tr.step-head.tier-3 td{background:#fae1df}
+tr.tier-4 td{background:#f8f3fb}
+tr.step-head.tier-4 td{background:#efe4f7}
+tr.tier-5 td{background:#eceef1}
+tr.step-head.tier-5 td{background:#d9dce2}
+button{font:inherit;height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line);
+  background:#fff;color:var(--text);cursor:pointer}
+button:hover{border-color:#c9ced6;background:#fbfcfd}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#255ed0}
+button.chip{height:26px;padding:0 9px;font-size:12px;border-radius:13px;color:var(--sub)}
+button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-soft)}
+.tabs{display:flex;gap:6px;margin:2px 0 12px}
+.tab{padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--sub);border:1px solid transparent}
+.tab.on{background:var(--card);border-color:var(--line);color:var(--text);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.kpi .k{font-size:12px;color:var(--sub)}
+.kpi .v{font-size:19px;font-weight:600;margin-top:2px;letter-spacing:.2px}
+.kpi .n{font-size:11px;color:#9aa1ab;margin-top:2px}
+.kpi.good .v{color:var(--good)} .kpi.bad .v{color:var(--bad)} .kpi.accent .v{color:var(--accent)}
+.chart{display:flex;align-items:flex-end;gap:3px;height:150px;padding:8px 4px 0;border-bottom:1px solid var(--line)}
+.bar{flex:1;min-width:6px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.bar i{display:block;width:100%;background:var(--accent);border-radius:2px 2px 0 0;opacity:.85}
+.bar.dead i{background:var(--bad)}
+.bar s{position:absolute;bottom:-18px;font-size:10px;color:var(--sub);text-decoration:none}
+.bar em{position:absolute;top:-2px;font-size:10px;color:var(--sub);font-style:normal;transform:translateY(-100%)}
+.chart-wrap{padding-bottom:20px;margin-top:6px}
+.muted{color:var(--sub);font-size:12px}
+.note{font-size:12px;color:var(--sub);line-height:1.7}
+.tag{display:inline-block;font-size:10px;padding:0 5px;border-radius:3px;background:#f0f2f5;color:var(--sub);margin-left:4px}
+.tag.dark{background:#fdeeee;color:var(--bad)}
+.tag.ok{background:#eaf6ee;color:var(--good)}
+.split{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}
+/* 宽屏两列：左 = 实战模拟 + 背包格，右 = 决策树 + 结果分布 */
+.twocol{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px;align-items:start}
+.tcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tcol>.card{margin-bottom:0}
+@media(min-width:1480px){
+  .twocol{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr)}
+  #polTreeWrap{max-height:560px}
+}
+@media(max-width:900px){.split{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+.cfggrid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+.cfggrid>.card{margin-bottom:0;min-width:0}
+@media(min-width:1480px){.cfggrid{grid-template-columns:minmax(420px,560px) minmax(0,1fr)}}
+@media(max-width:640px){main{padding:0 10px 40px} header{padding:12px 12px 8px} .card{padding:12px 12px}
+  .card h2{flex-wrap:wrap} .card h2 .bagctl{flex-wrap:wrap;white-space:normal;margin-left:0}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .simbox.grow{min-width:0}
+  .playbtn{padding:5px 9px} input[type=number]{width:96px}}
+.hidden{display:none}
+.mono{font-variant-numeric:tabular-nums}
+.tablewrap{max-height:340px;overflow:auto}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--sub);margin-top:4px;flex-wrap:wrap}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+/* 决策树 */
+.tree{font-size:13px;line-height:1.85;font-variant-numeric:tabular-nums}
+.tline{white-space:nowrap}
+.tree-prefix,.tree .glyph{font-family:ui-monospace,Consolas,Menlo,monospace;white-space:pre;color:#b6bec8}
+.tree .glyph{color:#aab3be;margin-right:6px}
+.tree .state{font-weight:600}
+.ok{color:var(--good)}
+.bad{color:var(--bad)}
+.warn{color:var(--warn)}
+.dim{color:var(--sub)}
+.edge-ok{color:var(--good)}
+.edge-fail{color:#7c8695}
+.edge-dead{color:var(--bad)}
+.tree .ok,.tree .bad,.tree .warn{font-weight:600}
+.tree .prob{color:#8a919b;font-size:11px;margin-left:8px}
+.tree b{font-weight:600}
+.tline.hot{background:#e9f1ff;box-shadow:inset 3px 0 0 var(--accent);border-radius:3px}
+.tline.hot.off{background:#eef3fb;box-shadow:inset 3px 0 0 #c3c9d1}
+.tline.dimmed{opacity:.26;transition:opacity .18s ease}
+/* 实战模拟 */
+.simbox{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:180px}
+.simbox.grow{flex:1;min-width:320px}
+.simbox .k{font-size:12px;color:var(--sub)}
+.simbox .v{font-size:18px;font-weight:600;margin-top:2px}
+.simbox .n{font-size:12px;color:var(--sub);margin-top:3px}
+.simbox .nx{font-size:12.5px;line-height:1.75}
+#auto10.run{border-color:#d98b3a;background:#fff4e6;color:#9a3412;font-weight:600}
+/* 砸卷结果的呼吸灯反馈 */
+@keyframes ringOk{
+  0%  {box-shadow:0 0 0 0 rgba(15,157,88,.60), 0 0 0 0 rgba(15,157,88,.55), inset 0 0 0 0 rgba(15,157,88,.20)}
+  55% {box-shadow:0 0 0 3px rgba(15,157,88,.55), 0 0 22px 8px rgba(15,157,88,.55), inset 0 0 0 80px rgba(15,157,88,.14)}
+  100%{box-shadow:0 0 0 6px rgba(15,157,88,0), 0 0 34px 14px rgba(15,157,88,0), inset 0 0 0 80px rgba(15,157,88,0)}
+}
+@keyframes ringFail{
+  0%  {box-shadow:0 0 0 0 rgba(124,134,149,.45), 0 0 0 0 rgba(124,134,149,.40), inset 0 0 0 0 rgba(124,134,149,.16)}
+  55% {box-shadow:0 0 0 2px rgba(124,134,149,.45), 0 0 16px 6px rgba(124,134,149,.40), inset 0 0 0 60px rgba(124,134,149,.11)}
+  100%{box-shadow:0 0 0 4px rgba(124,134,149,0), 0 0 24px 10px rgba(124,134,149,0), inset 0 0 0 60px rgba(124,134,149,0)}
+}
+@keyframes ringDead{
+  0%  {box-shadow:0 0 0 0 rgba(214,69,69,.70), 0 0 0 0 rgba(214,69,69,.65), inset 0 0 0 0 rgba(214,69,69,.24)}
+  50% {box-shadow:0 0 0 4px rgba(214,69,69,.65), 0 0 26px 10px rgba(214,69,69,.65), inset 0 0 0 90px rgba(214,69,69,.18)}
+  100%{box-shadow:0 0 0 8px rgba(214,69,69,0), 0 0 38px 16px rgba(214,69,69,0), inset 0 0 0 90px rgba(214,69,69,0)}
+}
+.simbox.fx-ok{animation:ringOk .55s ease-out 2; border-color:#39a86e}
+.simbox.fx-fail{animation:ringFail .40s ease-out 1; border-color:#b9c0ca}
+.simbox.fx-dead{animation:ringDead .60s ease-out 2; border-color:#d64545}
+.playbtn{display:flex;flex-direction:column;align-items:flex-start;height:auto;padding:5px 12px;gap:1px;line-height:1.35}
+.playbtn b{font-size:13px;font-weight:600}
+.playbtn span{font-size:11px;color:var(--sub)}
+.playbtn.rec{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.playbtn.rec span{color:var(--accent)}
+.playbtn:disabled{opacity:.45;cursor:not-allowed}
+/* 背包格 */
+.bagctl{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap}
+.bagctl i{width:1px;height:14px;background:var(--line);margin:0 2px}
+.bagwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;
+  max-height:520px;overflow-y:auto;padding:2px;scroll-behavior:smooth}
+.bagwrap::-webkit-scrollbar{width:4px}
+.bagwrap::-webkit-scrollbar-thumb{background:rgba(120,130,145,.35);border-radius:2px}
+.bcell{position:relative;border:1px solid var(--line);border-radius:8px;background:#fff;
+  padding:8px 4px 6px;text-align:center;overflow:hidden}
+.bcell .bn{position:absolute;left:6px;top:4px;font-size:10px;color:#a6adb8;line-height:1}
+.bcell .bg{position:absolute;right:6px;top:3px;font-size:11px;line-height:1;font-weight:700}
+.bcell .bv{display:block;font-size:19px;font-weight:700;line-height:1.2;margin-top:12px;letter-spacing:-.02em}
+.bcell .bu{font-size:10px;font-weight:400;color:var(--sub);margin-left:1px;letter-spacing:0}
+.bcell .bc{font-size:10.5px;color:var(--sub);margin-top:2px;white-space:nowrap}
+.bcell .bdots{display:flex;gap:2px;justify-content:center;margin-top:5px;height:5px}
+.bcell .bdots i{width:5px;height:5px;border-radius:50%}
+.bcell.k-ok{border-color:#8fd0ac;background:#f2faf5}
+.bcell.k-ok .bv{color:var(--good)}
+.bcell.k-ok .bg{color:var(--good)}
+.bcell.k-dead{border-color:#efbcbc;background:#fdf4f3}
+.bcell.k-dead .bg{color:var(--bad)}
+.bcell.k-out{background:#fbfbfc}
+.bcell.k-out .bg{color:var(--warn)}
+.bcell.k-quit{background:#fcfcfd;border-style:dashed}
+.bcell.k-quit .bg{color:#a6adb8}
+.bcell.k-live{border-color:#9dbcf7;background:#f5f9ff;box-shadow:0 0 0 2px var(--accent-soft)}
+.bcell.k-live .bg{color:var(--accent);animation:livePulse 1.5s ease-in-out infinite}
+.bcell.cur:not(.k-live){box-shadow:0 0 0 2px var(--accent-soft)}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.25}}
+</style>
+</head>
+<body>
+<header>
+  <h1>装备强化计算器</h1>
+  <span class="src">数据来自 maplex.me（MapleLegends v062）· 卷轴价格抓取于 2026-12-29 · 可自行修改任意数字</span>
+</header>
+<main>
+
+  <div class="cfggrid">
+  <div class="card">
+    <h2>① 装备 <span class="hint">默认：单边银色耳环 Single Earring（5 槽）</span></h2>
+    <div class="row">
+      <div class="field"><label>选择耳环</label>
+        <select id="equipSel" style="min-width:190px"></select></div>
+      <div class="field"><label>可升级次数（槽）</label><input type="number" id="eqSlots" min="0" max="12" value="5"></div>
+      <div class="field"><label>基础智力</label><input type="number" id="eqInt" value="0"></div>
+      <div class="field"><label>基础魔攻</label><input type="number" id="eqMatk" value="0"></div>
+      <div class="field"><label>耳环单价（meso）</label><input type="number" id="eqPrice" value="3500"></div>
+      <div class="field"><label>1 智力折合魔攻</label><input type="number" id="rate" value="1" step="0.5"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② 卷轴 <span class="hint">勾选参与计算；价格为 meso，可直接改成你服务器的行情</span></h2>
+    <div class="tablewrap">
+    <table id="scrollTable">
+      <thead><tr>
+        <th style="width:32px">用</th><th>卷轴</th><th class="num">成功率</th>
+        <th class="num">智力</th><th class="num">魔攻</th>
+        <th class="num">折算魔攻</th><th class="num">失败破碎</th><th class="num">单价</th><th></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="addScroll">＋ 自定义卷轴</button>
+      <button id="resetPrices">恢复 maplex 价格</button>
+      <span class="note">折算魔攻 = 智力 × 折算率 + 魔攻（法师 1 智力 = 1 魔攻）。诅咒卷“失败破碎”= 失败后装备被摧毁的概率。</span>
+    </div>
+  </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" data-tab="best">最优策略</div>
+    <div class="tab" data-tab="price">成本 / 售价表</div>
+  </div>
+
+  <!-- ============ 最优策略 ============ -->
+  <section id="tab-best" class="hidden">
+    <div class="card">
+      <h2>目标 <span class="hint">“最少花多少钱，稳定砸出 T 点折算魔攻”</span></h2>
+      <div class="row">
+        <div class="field"><label>目标折算魔攻 T（含基础）</label><input type="number" id="optTarget" value="16" min="1"></div>
+        <div class="field"><label>成品售价（留空 = 按保本价）</label><input type="number" id="optPrice" placeholder="自动"></div>
+        <button class="primary" id="runOpt">计算最优策略</button>
+        <button class="chip on" id="salvTog" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button>
+        <span class="note" id="optHint"></span>
+      </div>
+    </div>
+    <div class="kpis" id="optKpis"></div>
+    <div class="note" id="optFormula" style="margin:8px 2px 0"></div>
+    <div class="twocol">
+      <div class="tcol">
+        <div class="card" id="playCard">
+          <h2>实战模拟 <span class="hint">照着决策树砸：点一张卷就按真实概率掷一次，树上会高亮你现在落在哪一格</span>
+            <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
+              <span class="note" id="playStats"></span>
+            </span>
+          </h2>
+          <div class="row" style="align-items:stretch;gap:12px">
+            <div class="simbox" id="simStateBox">
+              <div class="k">当前装备</div>
+              <div class="v" id="playState">—</div>
+              <div class="n" id="playStatus"></div>
+            </div>
+            <div class="simbox grow" id="playNextBox"></div>
+          </div>
+          <div class="row" id="playBtns" style="margin-top:10px"></div>
+          <div class="row" style="margin-top:8px">
+            <button id="playRestart">换新耳环重开</button>
+            <button id="auto10" style="display:none" title="策略当前推荐 10% 卷时才出现：自动反复「砸 10% → 没中就换新耳环 → 再砸 10%」，直到 10% 命中为止">自动海选 10% 胚子</button>
+          </div>
+          <div class="note" id="playLog" style="margin-top:8px"></div>
+        </div>
+        <div class="card" id="bagCard">
+          <h2><span style="white-space:nowrap">背包格</span> <span class="hint">这一批次砸完的耳环；换目标 / 改配置重开一批；悬停看砸卷记录</span>
+          <span class="bagctl">
+            <button class="chip on" data-bagf="all">全部</button>
+            <button class="chip" data-bagf="ok">达标</button>
+            <button class="chip" data-bagf="out">槽用完</button>
+            <button class="chip" data-bagf="quit">放弃</button>
+            <button class="chip" data-bagf="dead">破碎</button>
+            <i></i>
+            <button class="chip" id="bagOrder">正序 ↑</button>
+          </span>
+        </h2>
+          <div class="note" id="bagSummary" style="margin-bottom:4px"></div>
+          <div class="note" id="bagSalvage" style="margin-bottom:8px"></div>
+          <div class="bagwrap" id="bagGrid"></div>
+        </div>
+      </div>
+      <div class="tcol">
+        <div class="card">
+          <h2 id="polTitle">决策树 <span class="hint" id="polHint">每砸完一手，按「剩余槽 + 当前点数」顺着线找到你所在的那一格，照它写的卷砸</span>
+            <span style="margin-left:auto;display:flex;gap:6px">
+              <button class="chip on" id="viewTree">树</button>
+              <button class="chip" id="viewTable">表</button>
+            </span>
+          </h2>
+          <div class="legend" id="treeLegend" style="margin-bottom:6px">
+            <span><i style="background:var(--good)"></i>成功 / 达标</span>
+            <span><i style="background:#9aa1ab"></i>失败，继续砸</span>
+            <span><i style="background:var(--warn)"></i>槽用完未达标</span>
+            <span><i style="background:var(--bad)"></i>破碎</span>
+            <span><i style="background:#c3c9d1"></i>放弃重开</span>
+          </div>
+          <div class="tablewrap" id="polTreeWrap" style="max-height:520px"><div class="tree" id="polTree"></div></div>
+          <div id="polTableWrap" class="hidden"><table id="polTable">
+            <thead><tr><th>剩余槽</th><th class="num">当前折算魔攻</th><th class="num">到达概率</th><th>下一手</th></tr></thead>
+            <tbody></tbody></table></div>
+          <div class="note" id="polNote" style="margin-top:8px">没出现的分支 = DP 判定继续砸不划算（期望成本已高于换一个新耳环），直接扔掉重开。同一状态在不同分支里会重复出现，各自标的是“这条分支走到它”的概率。</div>
+        </div>
+        <div class="card">
+          <h2>结果分布 <button class="chip" id="sqrtOpt" style="margin-left:auto">√ 刻度</button></h2>
+          <div class="chart-wrap"><div class="chart" id="optChart"></div></div>
+          <div class="note" id="optPathNote"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 售价表 ============ -->
+  <section id="tab-price" class="hidden">
+    <div class="card">
+      <h2>各目标属性的最少期望成本 <span class="hint" id="priceHint">重复买耳环砸到达标为止；按「至少砸中几张低概率卷（10% / 30%）」分台阶、底色分区；点击某行可看该档的最优策略</span></h2>
+      <div class="tablewrap" style="max-height:520px"><table id="priceTable">
+        <thead><tr><th class="num">目标 T</th><th class="num">保本售价</th><th class="num">单件成功率</th>
+          <th class="num">期望耳环数</th><th class="num">每件卷轴费</th><th class="num">每点成本</th><th>首手</th></tr></thead>
+        <tbody></tbody></table></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ===================== 数据 ===================== */
+const EARRINGS = [[1032000,"锤耳环",5,0,0,5000,200000],[1032001,"单边银色耳环",5,0,0,3500,5000],[1032002,"蓝宝石耳环",5,0,0,27500,0],[1032003,"紫水晶耳环",5,0,0,3500,0],[1032004,"金耳环",5,0,0,10000,0],[1032005,"红十字耳环",5,0,0,10000,0],[1032006,"雷电耳环",5,0,0,20000,0],[1032007,"祖母绿耳环",5,0,0,20000,0],[1032008,"猫眼耳环",5,0,0,27500,0],[1032009,"黄方耳环",5,0,0,5000,0],[1032010,"黄星耳环",5,0,0,20000,0],[1032011,"青月耳环",5,0,0,50000,0],[1032012,"骨纹耳环",5,0,0,75000,0],[1032013,"爱心耳环",5,0,0,90000,0],[1032014,"梅花耳环",5,0,0,100000,0],[1032015,"银制耳环",5,0,0,125000,0],[1032016,"金属心型耳环",5,0,0,150000,0],[1032017,"玫瑰耳环",5,0,0,175000,300000],[1032018,"紫荆花耳环",5,0,0,65000,0],[1032019,"水仙耳环",5,0,0,95000,0],[1032020,"黄金耳环",5,0,0,115000,0],[1032021,"圣十字耳环",5,0,0,95000,0],[1032022,"赤色圆型耳环",5,0,0,140000,0],[1032023,"草莓耳环",5,0,0,165000,250000],[1032025,"叶子耳环",5,0,0,10000,500000],[1032026,"黄水晶耳环",5,6,0,30000,30000000],[1032027,"黑水晶耳环",5,0,0,20000,0],[1032028,"红水晶耳环",5,3,0,10000,8500000],[1032030,"勇气耳环",5,0,0,200000,400000],[1032031,"永恒金盾坠",5,0,0,200000,49000000],[1032032,"秋叶耳环",5,0,2,10000,2399999],[1032040,"枫叶型耳环-初",5,0,0,5000,3500000],[1032048,"水晶叶子耳环",6,0,4,1,0],[1032062,"元素耳环",7,2,3,25000,400000000],[1032077,"莱格斯的绿色耳环",5,4,0,4900,0],[1032075,"自由灵魂之戒",4,2,0,0,0]];
+
+const SCROLL_DEF = [
+  {id:2040302,name:'耳环智力卷轴 10%',p:0.10,int:3,matk:5,destroy:0,   price:1699999, enabled:true,  dark:false},
+  {id:2040305,name:'耳环智力诅咒卷轴 30%',p:0.30,int:3,matk:5,destroy:0.5, price:20000000,enabled:true,  dark:true},
+  {id:2040301,name:'耳环智力卷轴 60%',p:0.60,int:1,matk:2,destroy:0,   price:700000,  enabled:true,  dark:false},
+  {id:2040304,name:'耳环智力诅咒卷轴 70%',p:0.70,int:1,matk:2,destroy:0.5, price:1000000, enabled:true,  dark:true},
+  {id:2040300,name:'耳环智力卷轴 100%',p:1.00,int:0,matk:1,destroy:0,   price:35000,   enabled:true,  dark:false},
+  {id:2040303,name:'耳环智力必成卷 30%（活动）',p:1.00,int:3,matk:5,destroy:0, price:0, enabled:false, dark:false, event:true}
+];
+
+/* ===================== 纯计算（可在 node 里复用） ===================== */
+const Calc = (() => {
+  function base(cfg){ return cfg.equip.baseInt*cfg.rate + cfg.equip.baseMatk; }
+  function gain(sc, cfg){ return sc.int*cfg.rate + sc.matk; }
+  function enabled(cfg){ return cfg.scrolls.filter(s => s.enabled && s.p > 0); }
+  function maxReach(cfg){
+    const gs = enabled(cfg).map(s => gain(s, cfg));
+    return base(cfg) + cfg.equip.slots * (gs.length ? Math.max(...gs) : 0);
+  }
+
+  /* 能精确砸出来的点数集合（每槽最多一张卷，可以提前停手，所以是 ≤S 张卷的任意和） */
+  function reachableSet(cfg){
+    const S = cfg.equip.slots, gs = enabled(cfg).map(k => gain(k, cfg));
+    let cur = new Set([0]);
+    for (let i = 0; i < S; i++){
+      const nxt = new Set(cur);
+      for (const v of cur) for (const g of gs) nxt.add(v + g);
+      cur = nxt;
+    }
+    return new Set([...cur].map(v => v + base(cfg)));
+  }
+
+  /* 到达 T 至少得「砸中」几张低概率卷（p<0.5，本数据里就是 +8 的 10% / 30%）：
+     用 k 张低概率卷(最大收益 gLo) + 其余槽用高概率卷(最大收益 gHi) 凑出 &ge; T-base */
+  function minLowHits(cfg, T){
+    const S = cfg.equip.slots, left = T - base(cfg);
+    if (left <= 0) return 0;
+    const list = enabled(cfg);
+    if (!list.length) return Infinity;
+    const low = list.filter(k => k.p < 0.5), hi = list.filter(k => k.p >= 0.5);
+    const gLo = low.length ? Math.max(...low.map(k => gain(k, cfg))) : -Infinity;
+    const gHi = hi.length ? Math.max(...hi.map(k => gain(k, cfg))) : 0;
+    if (gLo <= gHi){                      // 没有"跳档"的低概率卷
+      const g = Math.max(...list.map(k => gain(k, cfg)));
+      return g <= 0 ? Infinity : Math.ceil(left / g);
+    }
+    return Math.max(0, Math.ceil((left - S * gHi) / (gLo - gHi)));
+  }
+
+  /* 目标模式 DP：min E[卷轴费] - lam * P(达标) */
+  function dpTarget(cfg, T, lam){
+    const S = cfg.equip.slots, sc = enabled(cfg), m0 = base(cfg);
+    const F = [], pol = [];
+    for (let s = 0; s <= S; s++){
+      F.push(new Float64Array(T+1));
+      pol.push(new Array(T+1).fill(null));
+      F[s][T] = -lam; pol[s][T] = 'stop';
+    }
+    for (let s = 1; s <= S; s++){
+      for (let m = T-1; m >= 0; m--){
+        let best = 0, act = 'stop';                       // stop：放弃，不再花钱
+        for (const k of sc){
+          const v = k.price
+            + k.p * F[s-1][Math.min(T, m + gain(k, cfg))]
+            + (1-k.p) * (1-k.destroy) * F[s-1][m];        // 破碎 -> 价值 0
+          if (v < best - 1e-9){ best = v; act = k.id; }
+        }
+        F[s][m] = best; pol[s][m] = act;
+      }
+    }
+    return {F, pol, val: m0 >= T ? -lam : F[S][Math.min(T, m0)]};
+  }
+
+  /* 每件期望能回收多少钱：把终局里「没达标但有分」的耳环按回收价表折钱
+     （只做记账，不改策略 —— 原因见 README：市价表内部有套利，直接让 DP 去优化会退化） */
+  function expSalvage(T, st, salv){
+    if (!salv || !st || !st.dist) return 0;
+    let v = 0;
+    for (const [m, p] of Object.entries(st.dist)) if (+m < T) v += p * salv(+m);
+    return v;
+  }
+
+  /* 保本价（最小期望总成本） */
+  function breakEven(cfg, T){
+    if (T <= base(cfg)) return {cost:0, pol:null, lam:0, q:1, dead:0, scrollCost:0, dist:null};
+    if (T > maxReach(cfg)) return null;
+    let lo = 0, hi = 1e15;
+    for (let i = 0; i < 120; i++){
+      const mid = (lo + hi) / 2;
+      const {val} = dpTarget(cfg, T, mid);
+      if (cfg.equip.price + val > 0) lo = mid; else hi = mid;
+    }
+    const lam = (lo + hi) / 2;
+    const {pol} = dpTarget(cfg, T, lam);
+    const st = policyStats(cfg, T, pol);
+    return {cost: lam, pol, lam, q: st.q, dead: st.dead, scrollCost: st.cost, dist: st.dist};
+  }
+
+  /* 给定成品售价 P：最优策略（最大化 期望利润 = P*q - 卷轴费 - 耳环价） */
+  function bestAtPrice(cfg, T, P){
+    if (T <= base(cfg)) return {profit: P, q:1, dead:0, scrollCost:0, pol:null, dist:null, cost:0};
+    if (T > maxReach(cfg)) return null;
+    const {pol} = dpTarget(cfg, T, P);
+    const st = policyStats(cfg, T, pol);
+    return {profit: P*st.q - st.cost - cfg.equip.price, q: st.q, dead: st.dead,
+            scrollCost: st.cost, pol, dist: st.dist, cost: st.cost};
+  }
+
+  /* 执行一个自适应策略（单件耳环）：返回分布 / 成功率 / 卷轴费 / 破碎率 */
+  function policyStats(cfg, T, pol){
+    const S = cfg.equip.slots, m0 = base(cfg);
+    const byId = id => cfg.scrolls.find(s => s.id === id);
+    let frontier = [[m0, S, 1]];
+    const dist = {}; let dead = 0, cost = 0, q = 0;
+    let guard = 0;
+    while (frontier.length && guard++ < 100000){
+      const nxt = [];
+      for (const [m, s, pr] of frontier){
+        if (s === 0 || m >= T){ dist[m] = (dist[m]||0) + pr; if (m >= T) q += pr; continue; }
+        const a = pol[s][Math.min(T, m)];
+        if (!a || a === 'stop'){ dist[m] = (dist[m]||0) + pr; continue; }
+        const k = byId(a); if (!k){ dist[m] = (dist[m]||0) + pr; continue; }
+        cost += pr * k.price;
+        nxt.push([m + gain(k, cfg), s-1, pr * k.p]);          // 不截断：记录真实到达的点数
+        if ((1-k.p) * (1-k.destroy) > 0) nxt.push([m, s-1, pr * (1-k.p) * (1-k.destroy)]);
+        dead += pr * (1-k.p) * k.destroy;
+      }
+      frontier = nxt;
+    }
+    return {q, dead, cost, dist};
+  }
+
+  /* 固定顺序（逐槽指定） */
+  function simulateSeq(cfg, seq){
+    const S = cfg.equip.slots, m0 = base(cfg);
+    const byId = id => cfg.scrolls.find(s => s.id === id);
+    let states = new Map([[m0, 1]]);
+    let dead = 0, cost = 0;
+    for (let i = 0; i < S; i++){
+      const k = seq[i] ? byId(seq[i]) : null;
+      const nxt = new Map();
+      for (const [m, pr] of states){
+        if (!k){ nxt.set(m, (nxt.get(m)||0) + pr); continue; }
+        cost += pr * k.price;
+        const g = gain(k, cfg);
+        nxt.set(m+g, (nxt.get(m+g)||0) + pr*k.p);
+        const alive = pr * (1-k.p) * (1-k.destroy);
+        if (alive > 0) nxt.set(m, (nxt.get(m)||0) + alive);
+        dead += pr * (1-k.p) * k.destroy;
+      }
+      states = nxt;
+    }
+    const dist = {}; let exp = 0;
+    for (const [m, pr] of states){ dist[m] = (dist[m]||0) + pr; exp += m * pr; }
+    return {dist, dead, cost, exp};
+  }
+
+  /* 决策表：最优策略下所有可达状态（逐层累加到达概率，精确） */
+  function decisionTable(cfg, T, pol){
+    const S = cfg.equip.slots, m0 = base(cfg);
+    const byId = id => cfg.scrolls.find(s => s.id === id);
+    const rows = [];
+    let cur = new Map([[m0, 1]]);
+    for (let s = S; s >= 1 && cur.size; s--){
+      const nxt = new Map();
+      for (const [m, pr] of cur){
+        if (m >= T) continue;
+        const a = pol[s][Math.min(T, m)];
+        if (!a || a === 'stop') continue;
+        const k = byId(a); if (!k) continue;
+        rows.push({s, m, prob: pr, act: k, T});
+        const push = (mm, pp) => { if (pp > 1e-15) nxt.set(mm, (nxt.get(mm)||0) + pp); };
+        push(m + gain(k, cfg), pr * k.p);
+        push(m, pr * (1-k.p) * (1-k.destroy));
+      }
+      cur = nxt;
+    }
+    rows.sort((a, b) => b.s - a.s || a.m - b.m);
+    return rows;
+  }
+
+  return {base, gain, enabled, maxReach, reachableSet, minLowHits, dpTarget, breakEven, bestAtPrice,
+          policyStats, simulateSeq, decisionTable, expSalvage};
+})();
+if (typeof module !== 'undefined') module.exports = {Calc, EARRINGS, SCROLL_DEF};
+
+/* ===================== 界面 ===================== */
+if (typeof document !== 'undefined') (() => {
+  const $ = s => document.querySelector(s);
+  const fmtM = v => {
+    if (!isFinite(v)) return '—';
+    if (v >= 1e8) return (v/1e8).toFixed(2) + ' 亿';
+    if (v >= 1e6) return (v/1e4).toFixed(0) + ' 万';
+    if (v >= 1e4) return (v/1e4).toFixed(1) + ' 万';
+    return Math.round(v).toLocaleString();
+  };
+  const pct = v => (v*100).toFixed(v < 0.01 ? 3 : (v < 0.1 ? 2 : 1)) + '%';
+
+  const cfg = {
+    equip: {id:1032001, name:'单边银色耳环', slots:5, baseInt:0, baseMatk:0, price:3500},
+    rate: 1,
+    scrolls: SCROLL_DEF.map(s => ({...s}))
+  };
+  const ui = {tab:'best', optT:16, optP:null, sqrt:true, polView:'tree', auto10:false, bagFilter:'all', bagSort:'asc', salv:true};
+
+  /* ---------- 装备 ---------- */
+  const eqSel = $('#equipSel');
+  EARRINGS.forEach(e => {
+    const o = document.createElement('option');
+    o.value = e[0]; o.textContent = `${e[1]}（${e[2]} 槽 / 智${e[3]} 魔攻${e[4]}）`;
+    eqSel.appendChild(o);
+  });
+  eqSel.value = 1032001;
+  eqSel.onchange = () => {
+    const e = EARRINGS.find(x => x[0] === +eqSel.value); if (!e) return;
+    cfg.equip = {id:e[0], name:e[1], slots:e[2], baseInt:e[3], baseMatk:e[4], price:e[5] || e[6] || 1};
+    $('#eqSlots').value = cfg.equip.slots; $('#eqInt').value = cfg.equip.baseInt;
+    $('#eqMatk').value = cfg.equip.baseMatk; $('#eqPrice').value = cfg.equip.price;
+    renderScrolls(); renderAll();
+  };
+  const syncEquip = () => {
+    cfg.equip.slots = Math.max(0, Math.min(12, +$('#eqSlots').value || 0));
+    cfg.equip.baseInt = +$('#eqInt').value || 0;
+    cfg.equip.baseMatk = +$('#eqMatk').value || 0;
+    cfg.equip.price = +$('#eqPrice').value || 0;
+    cfg.rate = +$('#rate').value || 0;
+    renderScrolls(); renderAll();
+  };
+  ['eqSlots','eqInt','eqMatk','eqPrice','rate'].forEach(id => $('#'+id).oninput = syncEquip);
+
+  /* ---------- 卷轴表 ---------- */
+  function renderScrolls(){
+    const tb = $('#scrollTable tbody'); tb.innerHTML = '';
+    cfg.scrolls.forEach((s, i) => {
+      const g = Calc.gain(s, cfg);
+      const tr = document.createElement('tr');
+      if (!s.enabled) tr.className = 'off';
+      tr.innerHTML = `
+        <td><input type="checkbox" ${s.enabled ? 'checked' : ''} data-k="enabled"></td>
+        <td>${s.name}${s.dark ? '<span class="tag dark">诅咒</span>' : ''}
+            ${s.event ? '<span class="tag">活动道具</span>' : ''}
+            ${s.custom ? '<span class="tag">自定义</span>' : ''}</td>
+        <td class="num"><input class="sm" type="number" step="1" min="0" max="100" value="${+(s.p*100).toFixed(2)}" data-k="p"> %</td>
+        <td class="num"><input class="sm" type="number" value="${s.int}" data-k="int"></td>
+        <td class="num"><input class="sm" type="number" value="${s.matk}" data-k="matk"></td>
+        <td class="num mono"><b>${g}</b></td>
+        <td class="num"><input class="sm" type="number" step="1" min="0" max="100" value="${+(s.destroy*100).toFixed(0)}" data-k="destroy"> %</td>
+        <td class="num"><input class="sm" type="number" value="${s.price}" data-k="price" style="width:120px"></td>
+        <td>${s.custom ? '<button data-del="1">删</button>' : ''}</td>`;
+      tr.querySelectorAll('input[data-k]').forEach(inp => inp.onchange = () => {
+        const k = inp.dataset.k, v = inp.value;
+        if (k === 'p') s.p = Math.min(1, Math.max(0, (+v)/100));
+        else if (k === 'destroy') s.destroy = Math.min(1, Math.max(0, (+v)/100));
+        else if (k === 'enabled') s.enabled = inp.checked;
+        else s[k] = +v || 0;
+        renderScrolls(); renderAll();
+      });
+      const del = tr.querySelector('button[data-del]');
+      if (del) del.onclick = () => { cfg.scrolls.splice(i,1); renderScrolls(); renderAll(); };
+      tb.appendChild(tr);
+    });
+  }
+  $('#addScroll').onclick = () => {
+    cfg.scrolls.push({id: Date.now(), name:'自定义卷轴', p:0.5, int:0, matk:0, destroy:0,
+                      price:0, enabled:true, dark:false, custom:true});
+    renderScrolls(); renderAll();
+  };
+  $('#resetPrices').onclick = () => {
+    SCROLL_DEF.forEach(d => {
+      const s = cfg.scrolls.find(x => x.id === d.id);
+      if (s) s.price = d.price;
+    });
+    renderScrolls(); renderAll();
+  };
+
+  /* ---------- 图表 ---------- */
+  function drawChart(el, dist, dead){
+    el.innerHTML = '';
+    const keys = Object.keys(dist).map(Number).sort((a,b)=>a-b);
+    const maxKey = Math.max(...keys, 0);
+    const all = [];
+    for (let m = 0; m <= maxKey; m++) all.push([m, dist[m] || 0]);
+    if (dead > 1e-9) all.push(['破', dead]);
+    const maxP = Math.max(...all.map(x => x[1]), 1e-9);
+    const step = all.length > 22 ? 4 : 1;
+    all.forEach(([m, p], i) => {
+      const d = document.createElement('div');
+      d.className = 'bar' + (m === '破' ? ' dead' : '');
+      const rel = p / maxP;
+      const h = Math.max(1, (ui.sqrt ? Math.sqrt(rel) : rel) * 100);
+      d.innerHTML = `<i style="height:${h}%"></i>` +
+        (i % step === 0 ? `<s>${m}</s>` : '') +
+        (p / maxP > 0.28 ? `<em>${pct(p)}</em>` : '');
+      d.title = `${m} 点：${pct(p)}`;
+      el.appendChild(d);
+    });
+  }
+
+  /* 半成品回收价 = 该点数在「成本 / 售价表」里的保本售价（不含回血的原表值）
+     —— 全部来自页面自己算的 DP，没有任何隐藏的硬编码价格表；回血关掉时返回 null（当废物） */
+  const beRawCache = new Map();
+  function cfgKey(){
+    return JSON.stringify([cfg.equip.slots, cfg.equip.baseInt, cfg.equip.baseMatk, cfg.equip.price, cfg.rate,
+      cfg.scrolls.map(x => [x.id, x.p, x.int, x.matk, x.destroy, x.price, x.enabled])]);
+  }
+  function beRaw(m){
+    if (!(m > 0)) return 0;
+    const key = cfgKey() + '|' + m;
+    if (beRawCache.has(key)) return beRawCache.get(key);
+    const r = Calc.breakEven(cfg, m);
+    const v = (r && r.cost) || 0;
+    beRawCache.set(key, v);
+    return v;
+  }
+  const salvFn = () => ui.salv ? beRaw : null;
+
+  /* ---------- Tab 2 渲染 ---------- */
+  function renderOpt(){
+    const T = ui.optT;
+    const maxR = Calc.maxReach(cfg);
+    const hint = $('#optHint');
+    if (T > maxR){ hint.textContent = `目标 ${T} 不可达（当前最高 ${maxR} 点）`; $('#optKpis').innerHTML=''; return; }
+    const sv = salvFn();
+    const be = Calc.breakEven(cfg, T);
+    if (!be){ hint.textContent = '无法计算'; return; }
+    const beSalv = sv ? Calc.expSalvage(T, be, sv) : 0;      // 每件期望回收（老策略的终局分布）
+    const beNet = (sv && be.q > 0) ? (cfg.equip.price + be.scrollCost - beSalv) / be.q : be.cost;
+    const P = ui.optP != null ? ui.optP : beNet;
+    const priceMode = ui.optP != null;
+    const res = priceMode ? Calc.bestAtPrice(cfg, T, P) : null;
+    const chosen = priceMode ? res : be;          // 展示的策略 = 该售价下最优 / 保本最优
+    const salvExp = sv ? Calc.expSalvage(T, chosen, sv) : 0;
+    const profit = priceMode ? res.profit + salvExp : 0;
+    const tries = chosen.q > 0 ? 1/chosen.q : Infinity;
+    const reach = Calc.reachableSet(cfg);
+    let naHint = '';
+    if (!reach.has(T)){
+      let t2 = T; while (t2 <= maxR && !reach.has(t2)) t2++;
+      naHint = ` · ${T} 点凑不出（每槽只能 +8/+3/+1），等价于「≥${t2}」`;
+    }
+    hint.textContent = `档位：${T} 点 · 最高可达 ${maxR} 点 · ${priceMode ? '按售价 P 最大化期望利润' : '按“砸到达标”最小化期望成本'}${naHint}`;
+    $('#optKpis').innerHTML = `
+      <div class="kpi accent"><div class="k">保本售价（最小期望总成本${sv ? ' · 含回血' : ''}）</div><div class="v">${fmtM(beNet)}</div>
+        <div class="n">${sv ? (beNet < be.cost - 1 ? `扣掉半成品回收（按成本/售价表保本价）；不算回血：${fmtM(be.cost)}` : `本档没有带分的半成品；不算回血：${fmtM(be.cost)}`) : '含耳环，砸到达标为止'}</div></div>
+      <div class="kpi"><div class="k">单件达标概率</div><div class="v">${pct(chosen.q)}</div>
+        <div class="n">下面这套策略在一件耳环内的成功率</div></div>
+      <div class="kpi"><div class="k">期望消耗耳环</div><div class="v">${isFinite(tries)?tries.toFixed(1):'∞'}</div>
+        <div class="n">破碎 / 失败后重来</div></div>
+      <div class="kpi"><div class="k">每件卷轴费</div><div class="v">${fmtM(chosen.scrollCost)}</div>
+        <div class="n">${sv && salvExp > 1 ? `单次尝试的期望卷轴支出；另回收半成品 ${fmtM(salvExp)}` : '单次尝试的期望卷轴支出'}</div></div>
+      <div class="kpi ${profit > 0.5 ? 'good' : (profit < -0.5 ? 'bad' : '')}"><div class="k">按售价 ${fmtM(P)} 的期望利润</div>
+        <div class="v">${profit >= 0 ? '+' : '−'}${fmtM(Math.abs(profit))}</div>
+        <div class="n">售价 × 达标率 − 卷轴费 − 耳环</div></div>`;
+    // 保本售价的算式（把 KPI 里的四个数串起来，方便核对）
+    $('#optFormula').innerHTML = sv
+      ? `保本售价怎么来的：<b>（耳环 ${Math.round(cfg.equip.price).toLocaleString()} + 每件期望卷轴费 ${fmtM(chosen.scrollCost)}`
+        + ` − 每件半成品回收 ${fmtM(salvExp)}）÷ 单件达标率 ${pct(chosen.q)} = ${fmtM((cfg.equip.price + chosen.scrollCost - salvExp) / chosen.q)}</b>`
+        + `　→ 策略还是原来那套最优策略，只是把终局里未达标但有分的半成品，按「成本 / 售价表」里该点数那一档的保本价（不含回血的原值）折回来`
+        + (beNet < be.cost - 1 ? `；不算回血时是 ${fmtM(be.cost)}` : '')
+      : `保本售价怎么来的：<b>（耳环 ${Math.round(cfg.equip.price).toLocaleString()} + 每件期望卷轴费 ${fmtM(chosen.scrollCost)}）÷ 单件达标率 ${pct(chosen.q)}`
+        + ` = ${fmtM((cfg.equip.price + chosen.scrollCost) / chosen.q)}</b>`
+        + `　→ 平均要买 ${(1 / chosen.q).toFixed(1)} 只耳环、砸 ${(1 / chosen.q).toFixed(1)} 轮，才成 1 只 ${T} 点的成品`
+        + `（每轮失败就在没戏的那一手停手，所以每件卷轴费只有 ${fmtM(chosen.scrollCost)}，不是 5 张卷的钱）`;
+    // 决策树 + 决策表
+    const sig = simSignature(T, P);
+    if (!ui.sim || ui.sim.sig !== sig) simInit(chosen.pol, T, P, chosen.q);
+    else ui.sim.pol = chosen.pol;
+    renderPolicy(cfg, T, chosen);
+    renderPlay();
+    drawChart($('#optChart'), chosen.dist, chosen.dead);
+    // 最可能路径（全成功）
+    const seq = [];
+    let s = cfg.equip.slots, m = Calc.base(cfg), p = 1;
+    while (s > 0 && m < T){
+      const a = chosen.pol[s][Math.min(T, m)]; if (!a || a === 'stop') break;
+      const k = cfg.scrolls.find(x => x.id === a);
+      seq.push(`${k.name.replace('耳环智力','').replace('卷轴','').trim()}（成功 ${Math.round(k.p*100)}%，+${Calc.gain(k,cfg)}）`);
+      p *= k.p; m = m + Calc.gain(k,cfg); s--;
+    }
+    $('#optPathNote').innerHTML = `全成功路径：${seq.join(' → ')}<br>全成功落地 <b>${m} 点</b>${m > T ? `（目标 ${T}，超额 +${m - T}）` : ''}；这条路径本身概率 ${pct(p)}；树里没展开的分支 = 继续砸的期望成本已高于换一个新耳环，直接放弃重开。`;
+  }
+
+  /* ---------- 决策树 / 决策表 ---------- */
+  const shortName = k => k.name.replace('耳环智力','').replace('诅咒卷轴','诅咒 ').replace('卷轴','').trim();
+
+  function buildTree(T, pol, m, s, prob){
+    const byId = id => cfg.scrolls.find(x => x.id === id);
+    if (m >= T) return {kind:'done', m, s, prob, T};
+    if (s === 0) return {kind:'out', m, s, prob};
+    const a = pol[s][Math.min(T, m)];
+    const k = (a && a !== 'stop') ? byId(a) : null;
+    if (!k) return {kind:'stop', m, s, prob};
+    const g = Calc.gain(k, cfg);
+    const kids = [];
+    kids.push({type:'ok', label:`成功 ${Math.round(k.p*100)}%`,
+               child: buildTree(T, pol, m+g, s-1, prob*k.p)});
+    const alive = (1-k.p)*(1-k.destroy);
+    if (alive > 1e-12) kids.push({type:'fail',
+      label:(k.destroy > 0 ? `失败没碎 ${Math.round(alive*100)}%` : `失败 ${Math.round(alive*100)}%`),
+      child: buildTree(T, pol, m, s-1, prob*alive)});
+    const dead = (1-k.p)*k.destroy;
+    if (dead > 1e-12) kids.push({type:'dead', label:`失败且破碎 ${Math.round(dead*100)}%`,
+      child:{kind:'destroyed', m:0, s:s-1, prob:prob*dead}});
+    return {kind:'act', m, s, prob, act:k, kids};
+  }
+
+  function treeNodeHTML(n, edge){
+    let label;
+    if (n.kind === 'done')       label = `<span class="ok">✓ 达标 ${n.m} 点</span>`
+                                          + (n.m > n.T ? `<span class="dim">（超额 +${n.m - n.T}，目标 ${n.T}）</span>` : '');
+    else if (n.kind === 'destroyed') label = `<span class="bad">✗ 装备被诅咒摧毁</span>`;
+    else if (n.kind === 'out')   label = `<span class="warn">✗ 槽用完，停在 ${n.m} 点</span>`;
+    else if (n.kind === 'stop')  label = `<span class="dim">放弃，换新耳环重开</span>`;
+    else label = `<span class="state">${n.s} 槽 · ${n.m} 点</span> → 打 <b>${shortName(n.act)}</b>`
+               + ` <span class="dim">（${fmtM(n.act.price)}${n.act.dark ? '，失败 50% 碎' : ''}）</span>`;
+    const edgeHTML = edge
+      ? `<span class="edge ${edge.type === 'ok' ? 'edge-ok' : (edge.type === 'dead' ? 'edge-dead' : 'edge-fail')}">${edge.label}</span> → `
+      : '';
+    const probLabel = n.kind === 'act' ? '到达' : '占';
+    return edgeHTML + label + `<span class="prob">${probLabel} ${pct(n.prob)}</span>`;
+  }
+
+  function collectTree(n, prefix, isLast, isRoot, edge, out, id){
+    n.id = id;
+    ui.treeMap.set(id, n);
+    out.push({prefix, nid: id, s: n.s, m: n.m,
+              glyph: isRoot ? '' : (isLast ? '└─ ' : '├─ '), html: treeNodeHTML(n, edge)});
+    if (n.kind === 'act'){
+      const childPrefix = isRoot ? '' : prefix + (isLast ? '   ' : '│  ');
+      n.kids.forEach((kid, i) => collectTree(kid.child, childPrefix,
+        i === n.kids.length - 1, false, {type: kid.type, label: kid.label}, out, id + '.' + (i+1)));
+    }
+    return out;
+  }
+
+  function renderPolicy(cfg, T, chosen){
+    // 树
+    ui.treeMap = new Map();
+    const root = buildTree(T, chosen.pol, Calc.base(cfg), cfg.equip.slots, 1);
+    const lines = collectTree(root, '', true, true, null, [], '0');
+    $('#polTree').innerHTML = lines.map(l =>
+      `<div class="tline" data-nid="${l.nid}" data-s="${l.s}" data-m="${l.m}">`
+      + `<span class="tree-prefix">${l.prefix}</span>`
+      + `<span class="glyph">${l.glyph}</span>${l.html}</div>`).join('');
+    // 表
+    const rows = Calc.decisionTable(cfg, T, chosen.pol);
+    const tb = $('#polTable tbody'); tb.innerHTML = '';
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${r.s}</td><td class="num">${r.m}</td>
+        <td class="num">${pct(r.prob)}</td>
+        <td>${r.act ? shortName(r.act) : '—'}
+            ${r.act && r.act.dark && !r.act.name.includes('诅咒') ? '<span class="tag dark">诅咒</span>' : ''}</td>`;
+      tb.appendChild(tr);
+    });
+    // 视图切换
+    const isTree = ui.polView !== 'table';
+    $('#polTreeWrap').classList.toggle('hidden', !isTree);
+    $('#treeLegend').classList.toggle('hidden', !isTree);
+    $('#polTableWrap').classList.toggle('hidden', isTree);
+    $('#viewTree').classList.toggle('on', isTree);
+    $('#viewTable').classList.toggle('on', !isTree);
+    $('#polTitle').firstChild.textContent = isTree ? '决策树 ' : '决策表 ';
+    $('#polHint').textContent = isTree
+      ? '每砸完一手，按「剩余槽 + 当前点数」顺着线找到你所在的那一格，照它写的卷砸'
+      : '照表查：每砸完一手，用「剩余槽 + 当前点数」找对应行';
+    applyHighlight(false);
+  }
+
+  /* ---------- 实战模拟 ---------- */
+  function simSignature(T, P){
+    return JSON.stringify([T, P, cfg.equip.slots, cfg.equip.baseInt, cfg.equip.baseMatk, cfg.equip.price, cfg.rate,
+      cfg.scrolls.map(x => [x.id, x.name, x.p, x.int, x.matk, x.destroy, x.price, x.enabled])]);
+  }
+
+  function simInit(pol, T, P, q){
+    stopAuto10();
+    ui.sim = {pol, target:T, sig: simSignature(T, P), q: q || 0, s: cfg.equip.slots, m: Calc.base(cfg),
+              alive:true, done:false, nid:'0', history:[], spent:0, attempts:0, total:0,
+              bag:[], bagged:false};
+    simNewEarring();
+  }
+
+  function simNewEarring(){
+    const sim = ui.sim; if (!sim) return;
+    // 上一只没砸完/没记过（比如主动「换新耳环重开」、或自动海选里 10% 失败直接换新）也收进背包，标为放弃
+    if (sim.history && sim.history.length && !sim.bagged) bagCurrent(sim, 'quit');
+    sim.s = cfg.equip.slots; sim.m = Calc.base(cfg);
+    sim.alive = true; sim.done = false; sim.nid = '0';
+    sim.history = []; sim.spent = 0; sim.attempts += 1;
+    sim.bagged = false;
+    sim.total += cfg.equip.price;
+    clearFlash();
+  }
+
+  /* 把当前这只耳环的结局收进背包 */
+  function bagCurrent(sim, kind){
+    sim.bagged = true;
+    sim.bag.push({n: sim.attempts, m: sim.m, kind, target: sim.target,
+                  cost: sim.spent + cfg.equip.price, hist: sim.history.slice()});
+  }
+
+  function nextActLabel(s, m){
+    const sim = ui.sim, T = sim.target;
+    if (m >= T) return '收工';
+    if (s === 0) return '槽用完';
+    const a = sim.pol[s][Math.min(T, m)];
+    if (!a || a === 'stop') return '放弃重开';
+    const k = cfg.scrolls.find(x => x.id === a);
+    return k ? shortName(k) : '?';
+  }
+
+  function renderPlay(){
+    const sim = ui.sim; if (!sim) return;
+    const T = sim.target;
+    $('#playState').textContent = `${sim.s} 槽 · ${sim.m} 点 / 目标 ${T}`;
+    let status;
+    if (!sim.alive)       status = `<span class="bad">✗ 被诅咒摧毁，换新耳环重开</span>`;
+    else if (sim.m >= T)  status = `<span class="ok">✓ 达标 ${sim.m} 点</span>`
+                                   + (sim.m > T ? `<span class="dim">（超额 +${sim.m - T}，目标 ${T}）</span>` : '');
+    else if (sim.s === 0) status = `<span class="warn">✗ 槽用完，停在 ${sim.m} 点</span>`;
+    else                  status = `<span class="dim">按策略下一手：${nextActLabel(sim.s, sim.m)}</span>`;
+    $('#playStatus').innerHTML = status;
+
+    const box = $('#playNextBox');
+    if (sim.done){
+      box.innerHTML = `<div class="k">下一步</div><div class="nx"><span class="dim">这只耳环已经结束，点右上角「换新耳环重开」再来一只。</span></div>`;
+    } else {
+      const a = sim.pol[sim.s][Math.min(T, sim.m)];
+      const k = (a && a !== 'stop') ? cfg.scrolls.find(x => x.id === a) : null;
+      if (!k){
+        box.innerHTML = `<div class="k">下一步</div><div class="nx"><span class="dim">策略建议在这里放弃，点「换新耳环重开」。</span></div>`;
+      } else {
+        const g = Calc.gain(k, cfg), okState = sim.m + g;
+        const aliveP = (1-k.p)*(1-k.destroy);
+        const lines = [`<span class="edge-ok">成功 ${Math.round(k.p*100)}%</span> → ${sim.s-1} 槽 · ${okState} 点，下一步 ${okState >= T ? '收工' : nextActLabel(sim.s-1, okState)}`];
+        if (aliveP > 1e-12) lines.push(`<span class="edge-fail">${k.destroy > 0 ? '失败没碎' : '失败'} ${Math.round(aliveP*100)}%</span> → ${sim.s-1} 槽 · ${sim.m} 点，下一步 ${nextActLabel(sim.s-1, sim.m)}`);
+        if (k.destroy > 0) lines.push(`<span class="edge-dead">失败且破碎 ${Math.round((1-k.p)*k.destroy*100)}%</span> → 装备没了，换新耳环重开`);
+        const head = sim.nid ? '推荐下一手' : '已偏离决策树（点的是非推荐卷），按同一套策略继续';
+        box.innerHTML = `<div class="k">${head} <b style="color:var(--text)">${shortName(k)}</b>（${fmtM(k.price)}）—— 可能的结果</div>`
+                      + `<div class="nx">${lines.join('<br>')}</div>`;
+      }
+    }
+
+    const btns = $('#playBtns'); btns.innerHTML = '';
+    const recId = sim.done ? null : sim.pol[sim.s][Math.min(T, sim.m)];
+    Calc.enabled(cfg).forEach(k => {
+      const b = document.createElement('button');
+      b.className = 'playbtn' + (k.id === recId ? ' rec' : '');
+      b.disabled = sim.done || !!ui.auto10;
+      b.innerHTML = `<b>${shortName(k)}${k.id === recId ? ' ★' : ''}</b>`
+        + `<span>${Math.round(k.p*100)}% · +${Calc.gain(k,cfg)} 点 · ${fmtM(k.price)}${k.destroy ? ' · 碎 50%' : ''}</span>`;
+      b.onclick = () => simApply(k.id);
+      btns.appendChild(b);
+    });
+
+    // 「自动海选 10% 胚子」：只在推荐的是 10% 卷时出现；跑起来之后也一直显示，再点一次就停
+    const recNow = sim.done ? null : sim.pol[sim.s][Math.min(T, sim.m)];
+    const recK = (recNow && recNow !== 'stop') ? cfg.scrolls.find(x => x.id === recNow) : null;
+    const canAuto = !!(recK && Math.abs(recK.p - 0.10) < 1e-9);
+    const ab = $('#auto10');
+    ab.style.display = (canAuto || ui.auto10) ? '' : 'none';
+    ab.classList.toggle('run', !!ui.auto10);
+    ab.textContent = ui.auto10 ? `停止海选（已试 ${sim.attempts} 只）` : '自动海选 10% 胚子';
+
+    $('#playStats').textContent = sim.attempts
+      ? `第 ${sim.attempts} 只耳环 · 本只已花 ${fmtM(sim.spent + cfg.equip.price)} · 累计 ${fmtM(sim.total)}`
+      : '';
+    const log = sim.history.map((h, i) => {
+      const c = h.outcome === 'ok' ? 'edge-ok' : (h.outcome === 'dead' ? 'edge-dead' : 'edge-fail');
+      const lbl = h.outcome === 'ok' ? '成功' : (h.outcome === 'dead' ? '破碎' : '失败');
+      return `<span class="${c}" style="font-weight:600">#${i + 1} ${h.name} ${lbl}</span>`
+        + `<span class="dim"> → ${h.s} 槽 · ${h.m} 点</span>`;
+    });
+    $('#playLog').innerHTML = log.length ? '这只耳环的记录：' + log.join(' ｜ ')
+      : '还没砸，点上面任意一张卷试试（★ 是策略推荐的那张）。';
+    renderBag();
+  }
+
+  /* ---------- 背包格：这一批次砸完的耳环（+ 手上正在砸的那一只） ---------- */
+  const KINDS_BAG = {ok:'达标', out:'槽用完未达标', quit:'放弃重开', dead:'被诅咒摧毁', live:'正在强化'};
+  const CHIPS_BAG = {all:'全部', ok:'达标', out:'槽用完', quit:'放弃', dead:'破碎'};
+  let bagAutoKey = '', bagAutoCount = -1;   // 背包格自动滚动用：记住上次的筛选/排序与格数
+
+  function renderBag(){
+    const sim = ui.sim; if (!sim) return;
+    const bag = sim.bag || [];
+    const grid = $('#bagGrid'), sum = $('#bagSummary');
+    const cnt = {ok:0, out:0, quit:0, dead:0};
+    let cost = 0;
+    bag.forEach(b => { cnt[b.kind] = (cnt[b.kind] || 0) + 1; cost += b.cost; });
+    // 手上这只：既没砸完、也没被策略判放弃 → 挂成「强化中」的活格子，实时跟着槽数/点数/花费变
+    const live = (!sim.done && !sim.bagged)
+      ? {n: sim.attempts, m: sim.m, s: sim.s, kind: 'live', target: sim.target,
+         cost: sim.spent + cfg.equip.price, hist: sim.history.slice()}
+      : null;
+    // 筛选 chips（带条数；「全部」= 格子里能看到的格数，含强化中那格）
+    document.querySelectorAll('.bagctl [data-bagf]').forEach(c => {
+      const k = c.dataset.bagf;
+      c.classList.toggle('on', ui.bagFilter === k);
+      c.textContent = CHIPS_BAG[k] + ' ' + (k === 'all' ? bag.length + (live ? 1 : 0) : (cnt[k] || 0));
+    });
+    const ob = $('#bagOrder');
+    if (ob){
+      ob.textContent = ui.bagSort === 'desc' ? '倒序 ↓' : '正序 ↑';
+      ob.title = ui.bagSort === 'desc' ? '当前：最新的在最前，点一下切回正序' : '当前：#1 在最前，点一下切倒序';
+    }
+    if (!bag.length){
+      sum.innerHTML = live
+        ? `还没有砸完的耳环 —— 蓝框那格 <b>#${live.n}</b> 是你手上正在砸的这只（${live.s} 槽 · ${live.m} 点）`
+        : '还没有砸完的耳环 —— 在实战模拟里砸完一只（达标 / 槽用完 / 放弃重开 / 破碎），就会收进这里。';
+      if (!live){ grid.innerHTML = ''; renderSalvage(bag, live); return; }
+    } else {
+      const n = bag.length, rate = cnt.ok / n;
+      sum.innerHTML = `已完成 <b>${n}</b> 只：<span class="ok">达标 ${cnt.ok}</span>（${pct(rate)}`
+        + (sim.q ? `，理论 ${pct(sim.q)}` : '') + `）`
+        + `　·　<span class="warn">槽用完 ${cnt.out}</span>`
+        + `　·　<span class="dim">放弃 ${cnt.quit}</span>`
+        + `　·　<span class="bad">破碎 ${cnt.dead}</span>`
+        + `　｜　总花费 <b>${fmtM(cost)}</b>（均单只 ${fmtM(cost / n)}）`
+        + (live ? `　｜　<span style="color:var(--accent)">强化中 #${live.n}：${live.s} 槽 · ${live.m} 点</span>` : '')
+        + `　｜　目标 ${sim.target} 点`;
+    }
+    const cells = live ? bag.concat([live]) : bag;
+    const list = cells.filter(b => ui.bagFilter === 'all' || b.kind === ui.bagFilter)
+      .slice().sort((a, b) => ui.bagSort === 'desc' ? b.n - a.n : a.n - b.n);
+    if (!list.length){
+      grid.innerHTML = `<div class="note" style="grid-column:1/-1;padding:6px 2px">这个筛选下还没有记录。</div>`;
+      return;
+    }
+    grid.innerHTML = list.map(b => {
+      const glyph = b.kind === 'ok' ? '✓' : (b.kind === 'dead' ? '✕'
+        : (b.kind === 'out' ? '✕' : (b.kind === 'live' ? '●' : '↺')));
+      const val = b.kind === 'dead'
+        ? `<span class="bv" style="color:var(--bad);font-size:16px">破碎</span>`
+        : `<span class="bv">${b.m}<span class="bu">点</span></span>`;
+      const dots = b.hist.map(h => `<i style="background:${h.outcome === 'ok' ? '#2f9e6a' : (h.outcome === 'dead' ? '#d64545' : '#b6bcc6')}"></i>`).join('');
+      const hist = b.hist.map(h => `${h.name} ${h.outcome === 'ok' ? '成功' : (h.outcome === 'dead' ? '破碎' : '失败')} → ${h.s} 槽 ${h.m} 点`).join(' ｜ ');
+      const title = b.kind === 'live'
+        ? `第 ${b.n} 只 · 正在强化（手上这只）：${b.s} 槽 · ${b.m} 点（目标 ${b.target}）· 已花 ${Math.round(b.cost).toLocaleString()}`
+          + (hist ? `\n砸卷记录：${hist}` : '\n还没开始砸')
+        : `第 ${b.n} 只 · ${KINDS_BAG[b.kind]}${b.kind === 'dead' ? '' : ' ' + b.m + ' 点'}（目标 ${b.target}）· 花费 ${Math.round(b.cost).toLocaleString()}`
+          + (hist ? `\n砸卷记录：${hist}` : '');
+      const cur = (!sim.done && b.n === sim.attempts) ? ' cur' : '';
+      return `<div class="bcell k-${b.kind}${cur}" title="${title}">`
+        + `<span class="bn">#${b.n}</span><span class="bg">${glyph}</span>`
+        + val
+        + `<div class="bc">${fmtM(b.cost)}</div>`
+        + `<div class="bdots">${dots}</div>`
+        + `</div>`;
+    }).join('');
+    renderSalvage(bag, live);
+    // 有格子新入库（新的耳环/新的强化中那格）→ 自动滚到最新那一行：正序滚到底，倒序滚到顶
+    const key = ui.bagFilter + '|' + ui.bagSort;
+    if (bagAutoKey !== key){ bagAutoKey = key; bagAutoCount = -1; }
+    if (list.length > bagAutoCount){
+      grid.scrollTop = ui.bagSort === 'desc' ? 0 : grid.scrollHeight;
+    }
+    bagAutoCount = list.length;
+  }
+
+  /* 半成品回血 + 实际成本：本批次里未达标但有分的耳环，按「成本 / 售价表」里该点数的保本价折钱，从花费里扣掉 */
+
+  function renderSalvage(bag, live){
+    const el = $('#bagSalvage'); if (!el) return;
+    const done = bag || [];
+    if (!done.length && !live){ el.innerHTML = ''; return; }
+    const totalCost = done.reduce((a, b) => a + b.cost, 0) + (live ? live.cost : 0);
+    const okN = done.filter(b => b.kind === 'ok').length;
+    const byTier = {};
+    let partialN = 0;
+    done.forEach(b => {                       // 半成品 = 没达标、没破碎、但有分
+      if (b.m > 0 && b.kind !== 'ok' && b.kind !== 'dead'){ byTier[b.m] = (byTier[b.m] || 0) + 1; partialN++; }
+    });
+    const tiers = Object.keys(byTier).map(Number).sort((a, b) => a - b);
+    let salv = 0;                              // meso
+    const priceParts = tiers.map(t => {
+      const unit = beRaw(t);
+      salv += unit * byTier[t];
+      return `<span style="white-space:nowrap">${t} 点 ×${byTier[t]} @ ${fmtM(unit)}</span>`;
+    });
+    const net = totalCost - salv;
+    const perOk = okN > 0 ? `<span style="white-space:nowrap">，每成 1 只达标品摊 <b>${fmtM(net / okN)}</b></span>` : '';
+    if (!partialN){
+      el.innerHTML = `<span class="dim">本批没有带分的半成品${done.length ? '（未达标的全是 0 点废品或碎掉）' : ''} → 没有回血</span>　｜　`
+        + `已花 <b>${fmtM(totalCost)}</b>${okN ? `（含达标 ${okN} 只）` : ''}　｜　实际成本 <b>${fmtM(net)}</b>${perOk}`;
+      return;
+    }
+    el.innerHTML = `半成品回血（按「成本 / 售价表」的保本价折算）：${priceParts.join('　')}`
+      + `<span class="dim"> ＝ ${partialN} 只共回 <b style="color:var(--good)">${fmtM(salv)}</b></span>`
+      + `　｜　本批已花 <b>${fmtM(totalCost)}</b> − 回血 <b>${fmtM(salv)}</b> ＝ 实际成本 <b>${fmtM(net)}</b>${perOk}`;
+  }
+
+  function bagKind(sim){
+    if (!sim.alive) return 'dead';
+    if (sim.m >= sim.target) return 'ok';
+    if (sim.s === 0) return 'out';
+    return 'quit';                       // 策略判定放弃重开（还有槽，但不值得再砸）
+  }
+  function simApply(scrollId){
+    const sim = ui.sim; if (!sim || sim.done) return;
+    if (sim.bagged){ sim.bag.pop(); sim.bagged = false; }   // 之前记过「放弃」，又继续砸了 → 先撤掉旧记录
+    const T = sim.target;
+    const k = cfg.scrolls.find(x => x.id === scrollId); if (!k) return;
+    const g = Calc.gain(k, cfg);
+    const r = Math.random();
+    let outcome, ns = sim.s - 1, nm = sim.m;
+    if (r < k.p){ outcome = 'ok'; nm = sim.m + g; }
+    else if (r < k.p + (1 - k.p) * k.destroy){ outcome = 'dead'; }
+    else { outcome = 'fail'; }
+    sim.spent += k.price; sim.total += k.price;
+    sim.history.push({name: shortName(k), outcome, s: ns, m: nm});
+    if (outcome === 'dead') sim.alive = false;
+    sim.s = ns; sim.m = nm;
+
+    // 这次结果落在决策树的哪一格（按当前节点往子节点走）
+    let nid = null;
+    if (sim.nid && ui.treeMap){
+      const cur = ui.treeMap.get(sim.nid);
+      if (cur && cur.kind === 'act'){
+        const kid = cur.kids.find(x => x.type === outcome
+          && x.child.s === sim.s && x.child.m === (outcome === 'dead' ? 0 : sim.m));
+        if (kid) nid = kid.child.id;
+      }
+    }
+    sim.nid = nid;
+
+    if (!sim.alive || sim.m >= T || sim.s === 0) sim.done = true;
+    if (!sim.bagged){
+      const na = sim.done ? null : sim.pol[sim.s][Math.min(T, sim.m)];
+      if (sim.done || !na || na === 'stop') bagCurrent(sim, bagKind(sim));   // 砸完 / 策略判定放弃 → 收进背包
+    }
+
+    renderPlay();
+    applyHighlight(true);
+    flashOutcome(outcome);
+  }
+
+  /* 当前装备框的呼吸灯反馈：成功绿 / 失败灰 / 破碎红 */
+  function flashOutcome(outcome){
+    const box = $('#simStateBox'); if (!box) return;
+    box.classList.remove('fx-ok', 'fx-fail', 'fx-dead');
+    void box.offsetWidth;                      // 强制重排，连续同结果也能重新播动画
+    box.classList.add(outcome === 'ok' ? 'fx-ok' : (outcome === 'dead' ? 'fx-dead' : 'fx-fail'));
+  }
+
+  function clearFlash(){
+    const box = $('#simStateBox');
+    if (box) box.classList.remove('fx-ok', 'fx-fail', 'fx-dead');
+  }
+
+  function applyHighlight(scroll){
+    document.querySelectorAll('.tline.hot').forEach(e => e.classList.remove('hot', 'off'));
+    const sim = ui.sim; if (!sim) return;
+    let el = null, off = false;
+    if (sim.nid) el = document.querySelector(`.tline[data-nid="${sim.nid}"]`);
+    if (!el){
+      el = document.querySelector(`.tline[data-s="${sim.s}"][data-m="${sim.m}"]`);
+      off = !!el;
+    }
+    // 置灰：从当前节点出发已经走不到的节点（兄弟分支、别条路）全部淡掉，只留下"来路 + 当前 + 还能走到的子树"
+    const curId = (el && el.dataset.nid) || sim.nid || null;
+    document.querySelectorAll('#polTree .tline').forEach(line => {
+      const id = line.dataset.nid;
+      const keep = !curId || id === curId
+        || curId.startsWith(id + '.')        // 祖先（已经砸过的来路）
+        || id.startsWith(curId + '.');       // 后代（接下来还可能走到）
+      line.classList.toggle('dimmed', !keep);
+    });
+    if (!el) return;
+    el.classList.add('hot');
+    if (off) el.classList.add('off');
+    if (scroll) scrollTreeTo(el);
+  }
+
+  /* 只在决策树自己的滚动容器里滚，绝不动整页 */
+  function scrollTreeTo(el){
+    const wrap = $('#polTreeWrap');
+    if (!wrap || wrap.clientHeight === 0) return;          // 表视图 / 隐藏时不动
+    const wr = wrap.getBoundingClientRect(), er = el.getBoundingClientRect();
+    const pad = 14;
+    if (er.top >= wr.top + pad && er.bottom <= wr.bottom - pad) return;  // 已经在视野里
+    const top = wrap.scrollTop + (er.top - wr.top) - (wrap.clientHeight - er.height) / 2;
+    wrap.scrollTo({top: Math.max(0, top), behavior: 'smooth'});
+  }
+
+  /* ---------- Tab 3 渲染 ---------- */
+  function renderPriceTable(){
+    const tb = $('#priceTable tbody'); tb.innerHTML = '';
+    const sv = salvFn();
+    const ph = $('#priceHint');
+    if (ph) ph.textContent = '重复买耳环砸到达标为止；按「至少砸中几张低概率卷（10% / 30%）」分台阶、底色分区；点击某行可看该档的最优策略'
+      + (sv ? '；保本售价 = 扣掉半成品回血后的净成本（半成品按本表各档保本价回收）' : '；保本售价未扣半成品回血');
+    const maxR = Calc.maxReach(cfg);
+    const reach = Calc.reachableSet(cfg);
+    const lowNames = Calc.enabled(cfg).filter(k => k.p < 0.5)
+      .map(k => shortName(k)).join(' / ');
+    // 先按「至少砸中几张低概率卷」把 T 分组
+    const tiers = [];
+    for (let T = 1; T <= maxR; T++){
+      const ok = reach.has(T);
+      const be = ok ? Calc.breakEven(cfg, T) : null;
+      if (ok && !be) continue;
+      const k = Calc.minLowHits(cfg, T);
+      let g = tiers[tiers.length - 1];
+      if (!g || g.k !== k){ g = {k, items: []}; tiers.push(g); }
+      g.items.push({T, be, ok});
+    }
+    tiers.forEach(g => {
+      const tone = g.k % 6;
+      const lo = g.items[0].T, hi = g.items[g.items.length - 1].T;
+      const missing = g.items.filter(it => !it.ok).map(it => it.T);
+      const head = document.createElement('tr');
+      head.className = `step-head tier-${tone}`;
+      const what = g.k === 0
+        ? `不用低概率卷${lowNames ? '（' + lowNames + '）' : ''}，光靠高概率卷就能到`
+        : `至少砸中 ${g.k} 张低概率卷${lowNames ? '（' + lowNames + '）' : ''}`;
+      const missTxt = missing.length ? `（${missing.join('、')} 无此值）` : '';
+      head.innerHTML = `<td colspan="7"><span class="step-tag">台阶 ${g.k}</span>${what}`
+        + `<span class="step-sub">${lo === hi ? lo : lo + ' – ' + hi} 点</span>`
+        + (missTxt ? `<span class="step-sub">${missTxt}</span>` : '') + `</td>`;
+      tb.appendChild(head);
+      g.items.forEach(({T, be, ok}) => {
+        const tr = document.createElement('tr');
+        tr.className = `tier-${tone}` + (ok ? '' : ' na');
+        if (!ok){
+          tr.innerHTML = `<td class="num">${T}</td>` + '<td class="num">—</td>'.repeat(5) + '<td>—</td>';
+          tr.title = `${T} 点砸不出来（每槽只能 +8/+3/+1，凑不出这个数）`;
+          tb.appendChild(tr);
+          return;
+        }
+        const rows = Calc.decisionTable(cfg, T, be.pol);
+        const first = rows.find(r => r.s === cfg.equip.slots) || rows[0];
+        const svl = Calc.expSalvage(T, be, sv);
+        const netC = (sv && be.q > 0) ? (cfg.equip.price + be.scrollCost - svl) / be.q : be.cost;
+        tr.style.cursor = 'pointer';
+        tr.innerHTML = `
+          <td class="num">${T}</td>
+          <td class="num"><b>${fmtM(netC)}</b>${sv && netC < be.cost - 1 ? `<div class="note" style="font-size:10.5px">不算回血 ${fmtM(be.cost)}</div>` : ''}</td>
+          <td class="num">${pct(be.q)}</td>
+          <td class="num">${be.q>0 ? (1/be.q).toFixed(1) : '—'}</td>
+          <td class="num">${fmtM(be.scrollCost)}</td>
+          <td class="num">${fmtM(netC / T)}</td>
+          <td>${first && first.act ? first.act.name.replace('耳环智力','').replace('卷轴','').trim() : '—'}</td>`;
+        tr.onclick = () => { ui.optT = T; ui.optP = null; $('#optTarget').value = T; $('#optPrice').value = '';
+          setTab('best'); renderOpt(); };
+        tb.appendChild(tr);
+      });
+    });
+  }
+
+  function renderAll(){
+    document.querySelectorAll('#sqrtOpt').forEach(b => b.classList.toggle('on', ui.sqrt));
+    document.querySelectorAll('#salvTog').forEach(b => b.classList.toggle('on', ui.salv));
+    if (ui.tab === 'best') renderOpt();
+    else renderPriceTable();
+  }
+
+  /* ---------- Tabs ---------- */
+  function setTab(t){
+    ui.tab = t;
+    document.querySelectorAll('.tab').forEach(el => el.classList.toggle('on', el.dataset.tab === t));
+    ['best','price'].forEach(k => $('#tab-'+k).classList.toggle('hidden', k !== t));
+    renderAll();
+  }
+  document.querySelectorAll('.tab').forEach(el => el.onclick = () => setTab(el.dataset.tab));
+
+  $('#runOpt').onclick = () => {
+    ui.optT = Math.max(1, +$('#optTarget').value || 1);
+    const pv = $('#optPrice').value.trim();
+    ui.optP = pv === '' ? null : Math.max(0, +pv);
+    renderOpt();
+  };
+  $('#optTarget').onchange = () => $('#runOpt').click();
+  $('#optPrice').onchange = () => $('#runOpt').click();
+  $('#sqrtOpt').onclick = () => { ui.sqrt = !ui.sqrt; renderAll(); };
+  $('#salvTog').onclick = () => { ui.salv = !ui.salv; renderAll(); };
+  $('#viewTree').onclick = () => { ui.polView = 'tree'; renderAll(); };
+  $('#viewTable').onclick = () => { ui.polView = 'table'; renderAll(); };
+  /* 背包格：按结局筛选 + 正序/倒序 */
+  document.querySelectorAll('.bagctl [data-bagf]').forEach(c => {
+    c.onclick = () => { ui.bagFilter = c.dataset.bagf; renderBag(); };
+  });
+  $('#bagOrder').onclick = () => { ui.bagSort = ui.bagSort === 'desc' ? 'asc' : 'desc'; renderBag(); };
+  $('#playRestart').onclick = () => {
+    if (!ui.sim) return;
+    // 这只还没砸过任何一张卷：重开等于没换，不做任何事（避免空耳环占号、算花费）
+    if (!ui.sim.history.length && !ui.sim.done) return;
+    simNewEarring(); renderPlay(); applyHighlight(true);
+  };
+  $('#simStateBox').addEventListener('animationend', () => {
+    $('#simStateBox').classList.remove('fx-ok', 'fx-fail', 'fx-dead');
+  });
+
+  /* ---------- 自动重复 10%：没中 → 换新耳环 → 再砸，直到 10% 命中 ---------- */
+  const AUTO10_MS = 90;
+  let auto10Timer = null;
+  function stopAuto10(){
+    ui.auto10 = false;
+    if (auto10Timer){ clearTimeout(auto10Timer); auto10Timer = null; }
+  }
+  function auto10IsTen(k){ return !!k && Math.abs(k.p - 0.10) < 1e-9; }
+  function auto10Tick(){
+    auto10Timer = null;
+    if (!ui.auto10) return;
+    const sim = ui.sim; if (!sim){ stopAuto10(); return; }
+    const T = sim.target;
+    const a = sim.done ? null : sim.pol[sim.s][Math.min(T, sim.m)];
+    const k = (a && a !== 'stop') ? cfg.scrolls.find(x => x.id === a) : null;
+    if (auto10IsTen(k)){
+      simApply(k.id);                                   // 砸这一手 10%
+      const h = sim.history[sim.history.length - 1];
+      if (h && h.outcome === 'ok'){ stopAuto10(); renderPlay(); return; }   // 命中 → 交回手动
+      simNewEarring(); renderPlay(); applyHighlight(true);                  // 没中 → 换新耳环
+      auto10Timer = setTimeout(auto10Tick, AUTO10_MS);
+      return;
+    }
+    if (!k && !sim.done){                               // 停在“放弃”格子上时勾选：先换一只再开始
+      simNewEarring(); renderPlay(); applyHighlight(true);
+      auto10Timer = setTimeout(auto10Tick, AUTO10_MS);
+      return;
+    }
+    stopAuto10(); renderPlay();                         // 推荐已经不是 10%（或已结束）→ 停
+  }
+  $('#auto10').onclick = () => {
+    if (ui.auto10){                                  // 再点一次 → 停
+      ui.auto10 = false;
+      if (auto10Timer){ clearTimeout(auto10Timer); auto10Timer = null; }
+      renderPlay();
+      return;
+    }
+    ui.auto10 = true;                                // 开始海选
+    auto10Tick();
+  };
+
+  /* ---------- 启动 ---------- */
+  $('#eqSlots').value = cfg.equip.slots;
+  renderScrolls(); setTab('best');
+})();
+</script>
+</body>
+</html>
