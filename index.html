@@ -65,7 +65,7 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
 .tab{padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--sub);border:1px solid transparent}
 .tab.on{background:var(--card);border-color:var(--line);color:var(--text);font-weight:600}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.kpis.six{grid-template-columns:1.22fr .86fr .8fr .94fr 1fr 1.18fr}
+.kpis.six{grid-template-columns:repeat(6,minmax(0,1fr))}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
 .kpi .k{font-size:12px;color:var(--sub)}
 .kpi .kh{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -993,15 +993,18 @@ if (typeof document !== 'undefined') (() => {
     }
     halfTotal = halfRows.reduce((a, r) => a + r.n, 0);
     halfVal = halfRows.reduce((a, r) => a + r.n * r.price, 0);
-    const halfLines = halfRows.slice(0, 4).map(r => `${r.m} 点 ×${fmtN(r.n)}（${fmtM(r.price)}）`).join('<br>')
-      + (halfRows.length > 4 ? `<br>共 ${halfRows.length} 种（悬停看全部）` : '');
-    const junkTxt = junkN > 5e-4 ? `<br>${baseNow} 点废件 ×${fmtN(junkN)}（不回收）` : '';
+    const halfParts = halfRows.slice(0, 4).map(r => `${r.m} 点 ×${fmtN(r.n)}`);
+    if (halfRows.length > 4) halfParts.push(`共 ${halfRows.length} 种`);
+    const halfLines = halfParts.join(' · ');
+    const junkTxt = junkN > 5e-4 ? ` · ${baseNow} 点废件 ×${fmtN(junkN)}` : '';
     const halfTip = '终局里没达标但加过点的装备（点数 > 基础），按「成本 / 售价表」里该点数那档的保本价折钱；冲 1 件达标品的期望件数（可以带小数）。'
-      + (halfRows.length > 4 ? `共 ${halfRows.length} 种，这里只列点数最高的 4 种：` + halfRows.map(r => `${r.m} 点 ×${fmtN(r.n)}`).join('、') : '');
+      + (halfRows.length > 4 ? `全部 ${halfRows.length} 种（卡上只列点数最高的 4 种）：` + halfRows.map(r => `${r.m} 点 ×${fmtN(r.n)}`).join('、') : '')
+      + (junkN > 5e-4 ? `；${baseNow} 点废件 ×${fmtN(junkN)}（不回收）` : '')
+      + (sv && halfVal > 0 ? `；按「成本 / 售价表」保本价折 回收合计 ${fmtM(halfVal)}` : '');
     hint.textContent = targetHintText();
     $('#optKpis').innerHTML = `
-      <div class="kpi accent"><div class="kh"><div class="k">保本售价（最小期望总成本）</div><button class="chip salvTog${sv ? ' on' : ''}" id="salvTog" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button></div><div class="v">${fmtM(beNet)}</div>
-        <div class="n">${sv ? (beNet < be.cost - 1 ? `扣掉半成品回收（按成本/售价表保本价）；不算回血：${fmtM(be.cost)}` : `本档没有带分的半成品；不算回血：${fmtM(be.cost)}`) : '含装备，砸到达标为止'}</div></div>
+      <div class="kpi accent"><div class="kh"><div class="k" title="最小期望总成本 = 把装备钱和平摊的卷轴钱加起来，扣掉半成品回收，再除以单件达标概率">保本售价</div><button class="chip salvTog${sv ? ' on' : ''}" id="salvTog" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button></div><div class="v">${fmtM(beNet)}</div>
+        <div class="n">${sv ? (beNet < be.cost - 1 ? `最小期望总成本（已扣半成品回收，按成本/售价表保本价）；不算回血：${fmtM(be.cost)}` : `最小期望总成本；本档没有带分的半成品；不算回血：${fmtM(be.cost)}`) : '最小期望总成本；含装备，砸到达标为止'}</div></div>
       <div class="kpi"><div class="k">单件达标概率</div><div class="v">${pct(chosen.q)}</div>
         <div class="n">下面这套策略在一件装备内的成功率</div></div>
       <div class="kpi"><div class="k">期望消耗装备</div><div class="v">${isFinite(tries)?tries.toFixed(1):'∞'}</div>
@@ -1011,7 +1014,7 @@ if (typeof document !== 'undefined') (() => {
       <div class="kpi"><div class="k">预计卷轴准备</div><div class="v">${prep.total} 张</div>
         <div class="n">${prep.items.length ? prep.items.map(x => `${x.label} ×${x.n}`).join(' · ') : '—'}　（冲 1 件达标品，期望张数向上取整）</div></div>
       <div class="kpi" title="${halfTip}"><div class="k">预计产出半成品</div><div class="v">${halfTotal > 1e-9 ? fmtN(halfTotal) + ' 件' : '0 件'}</div>
-        <div class="n">${halfLines}${junkTxt}${halfTotal > 1e-9 ? (sv ? `<br>回收合计 ${fmtM(halfVal)}（冲 1 件达标品）` : '<br>回血关：这些没折进成本') : '这套策略不会留下半成品'}</div></div>
+        <div class="n">${halfTotal > 1e-9 ? halfLines + junkTxt : '这套策略不会留下半成品'}</div></div>
 `;
     $('#optKpis').className = 'kpis six';
     // 保本售价的算式（把 KPI 里的四个数串起来，方便核对）
