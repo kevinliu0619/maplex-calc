@@ -255,6 +255,37 @@
 1. **工地手套·褐 1082149**：站上 override 的 `prices` 是**空数组**（等于把 catalog 的 天然 2800 万 / 14攻 4.39 亿 删了，站上显示无行情）。老大确认：**先按有价的算**，页面继续用 catalog 的 28,000,000（白名单里写了原因）。
 2. **红星光长袍 1050036**：站上 override 是 **800,000**（满属性，12-13 改的）。老大确认：**按站上的**，页面已从手填 100 万改成 80 万，法袍结果重算（T=15 3155 万、T=20 7623 万、T=25 2.15 亿、T=30 6.95 亿、T=35 24.7 亿）。
 
+## 每日自动跟价（2026-12-30 加）
+
+脚本：`sync_prices.py`（配 `verify_market.py` / `export_prices.js` / `cross_check.js`+`cross_ref.py` / `deploy.py`）
+
+```bash
+python sync_prices.py                       # 只看站上有没有变（dry-run，默认不改文件）
+python sync_prices.py --apply               # 真有变化才改 index.html；改完自动校验，校验挂了自动回滚
+python sync_prices.py --apply --force       # 忽略 rev，强制核对 64 条价格
+python sync_prices.py --apply --deploy      # 校验通过后顺手推 GitHub Pages + 重建 zip
+python sync_prices.py --overrides data/xxx.json   # 离线：用本地 overrides 文件（测脚本用）
+```
+
+流程：
+1. `GET /api/item-market/overrides` → 存 `data/market_overrides_live.json`，和 `data/market_state.json` 里的 `rev` 比。
+2. **rev 没变 → 直接退出**（站上行情只有管理员改价才会动 rev，没动就不用扫 64 条）。
+3. rev 变了 → 把 `index.html` 里 64 条价格（29 张卷 + 35 件装备）逐条按同一套合并规则算「站上生效价」（override 优先，否则 `data/items/<id>.json` 的 catalog），diff 出要改的。
+4. `--apply` 才动手：先备份 `data/index.backup.html` → 按 id 精确替换 `price:` / 数组第 6 位 → 重新解析确认写对了 → 跑 `verify_market.py`（价格 == 站上生效价）和 `cross_check.js`（页面 JS vs Python DP 一致）→ 任一挂掉就自动回滚。
+5. 成功后写 `data/market_state.json`（rev / checkedAt / appliedAt / lastChanges）。
+
+几个「不会自动改」的情况（只打印提示）：
+- `verify_market.ALLOW` 里的 10 条**手填价 / 占位**（48/58 级袍、5 只法师手套、褐工地 2800 万、活动必成卷、眼饰 10% 占位 1）—— 老大定的价，脚本永远不碰。
+- 站上 override 的 `prices` 是**空数组**（标无行情）→ 不自动清零，只提示人工确认。
+- 多档价格默认取第一档（= maplex 卡片主价）；页面特意选别的档位写在 `CONDITION_PICK`（现在只有 1102042 浪人披风·紫 → `8魔攻`）。
+
+**已挂 Windows 计划任务**：`maplex-price-sync`，每天 09:30 跑 `daily_sync.cmd`（内部 `sync_prices.py --apply --deploy`，输出追加到 `data/sync.log`）。
+查：`schtasks /Query /TN maplex-price-sync /FO LIST`；删：`schtasks /Delete /TN maplex-price-sync /F`；改时间：`schtasks /Change /TN maplex-price-sync /ST 21:00`。
+任务里的 python 写死成 `C:\Users\36528\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe`（Hermes venv），换机器要改 `daily_sync.cmd`。
+
+> 注：`deploy.py` 用的是 Windows 凭据管理器里的 GitHub PAT（`git credential fill`），所以要**在当前 Windows 用户已登录**的会话里跑；锁屏没事，注销/换用户就不行。
+> 提示行里那些带数字的备注（比如「满属性 8 魔攻 2000 万」）已经全部改成「自动跟价」这种不带数字的写法，免得价格变了文案还是旧的。
+
 ## 预计卷轴准备（KPI 区新增一卡，2026-12-30 补）
 
 「最优策略」页的 KPI 概览区新增第 5 张卡 **预计卷轴准备**：
