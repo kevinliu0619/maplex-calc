@@ -439,6 +439,31 @@ const EYES = [
   [1022060,"狐猴（45 级 · 全职业）",7,0,0,8999999,0,"满属性 8,999,999"]
 ];
 
+/* 披风组：披风智力卷（10% 智3 / 30% 诅咒 智3 / 60% 智2 / 70% 诅咒 智2 / 100% 智1）
+   —— 价格全部来自 maplex marketPrices（无 overrides）：10% 才 24,000、100% 才 35,000，
+   所以 60%（50 万只 +2）基本被「两张 100%」吊打，100% 卷是这里的垫刀主力
+   65%（2041052）/ 15%（2041053）/ 5 周年 20%（2041060）站上都没行情，不进策略 */
+const CAPE_SCROLL_DEF = [
+  {id:2041017,name:'披风智力卷轴 10%',short:'10%',p:0.10,int:3,matk:0,destroy:0,   price:24000,  enabled:true, dark:false},
+  {id:2041037,name:'披风智力诅咒卷轴 30%',short:'诅咒 30%',p:0.30,int:3,matk:0,destroy:0.5, price:450000, enabled:true, dark:true},
+  {id:2041016,name:'披风智力卷轴 60%',short:'60%',p:0.60,int:2,matk:0,destroy:0,   price:500000, enabled:true, dark:false},
+  {id:2041036,name:'披风智力诅咒卷轴 70%',short:'诅咒 70%',p:0.70,int:2,matk:0,destroy:0.5, price:990000, enabled:true, dark:true},
+  {id:2041015,name:'披风智力卷轴 100%',short:'100%',p:1.00,int:1,matk:0,destroy:0,   price:35000,  enabled:true, dark:false}
+];
+
+/* 披风组：法师用的就这几只（全职业）——
+   紫浪人（5 槽 · 自带 7 魔攻，站上点评「法师毕业披风，至少 7 魔攻才砸」）7 魔攻 1200 万（另有 8 魔攻 2000 万，改基础魔攻/单价即可）
+   紫盖亚（5 槽 · 自带 6 魔攻）满属性 1200 万；
+   黄浪人 / 黄盖亚 / 绯红之心斗篷 都是 8 槽（黄盖亚点评「不如 50 级黄披风」，绯红是「法师砸智力毕业披风」）
+   格式：[id, 名称, 槽数, 基础智, 基础魔攻, 单价, 备用价, 备注] */
+const CAPES = [
+  [1102042,"浪人披风·紫（50 级）",5,0,7,12000000,0,"7 魔攻行情 1200 万；另有 8 魔攻 2000 万（改基础魔攻和单价就行）"],
+  [1102086,"紫色盖亚披风（65 级）",5,0,6,12000000,0,"满属性行情 1200 万"],
+  [1102040,"浪人披风·黄（50 级 · 全职业）",8,0,0,1500000,0,"满属性行情 150 万；站上点评「适合砸 30% 卷，砸到 16 智以上比紫浪好」"],
+  [1102085,"黄色盖亚披风（65 级 · 全职业）",8,0,0,500000,0,"满属性行情 50 万；点评「不如 50 级黄披风」"],
+  [1102205,"绯红之心斗篷（90 级 · 自智4）",8,4,0,25000000,0,"满属性行情 2500 万；点评「法师砸智力用的毕业披风」"]
+];
+
 /* 装备类型（以后加武器等：往这里追加一个组就行） */
 const optStd = e => `${e[1]}（${e[2]} 槽 / 智${e[3]}${e[4] ? ' 魔攻' + e[4] : ''}）`;
 const EQUIP_GROUPS = [
@@ -451,6 +476,8 @@ const EQUIP_GROUPS = [
   {key:'glove', typeName:'手套', label:'手套（5 / 6 / 7 槽）', word:'手套', defaultId:1082228, defAdd:18, equips:GLOVES, scrolls:GLOVE_SCROLL_DEF,
    opt:optStd},
   {key:'eye', typeName:'眼饰', label:'眼部装饰（7 槽）', word:'眼饰', defaultId:1022058, defAdd:9, equips:EYES, scrolls:EYE_SCROLL_DEF,
+   opt:optStd},
+  {key:'cape', typeName:'披风', label:'披风（5 / 8 槽）', word:'披风', defaultId:1102042, defAdd:12, equips:CAPES, scrolls:CAPE_SCROLL_DEF,
    opt:optStd}
 ];
 
@@ -647,7 +674,8 @@ if (typeof document !== 'undefined') (() => {
     overall: OVERALL_SCROLL_DEF.map(s => ({...s})),
     shield: SHIELD_SCROLL_DEF.map(s => ({...s})),
     glove: GLOVE_SCROLL_DEF.map(s => ({...s})),
-    eye: EYE_SCROLL_DEF.map(s => ({...s}))
+    eye: EYE_SCROLL_DEF.map(s => ({...s})),
+    cape: CAPE_SCROLL_DEF.map(s => ({...s}))
   };
   const cfg = {
     setKey: 'earring',
