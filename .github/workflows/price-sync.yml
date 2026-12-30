@@ -1,0 +1,48 @@
+name: 每日跟价（maplex 行情 → index.html）
+
+on:
+  schedule:
+    - cron: '30 1 * * *'        # 09:30 Asia/Shanghai = 01:30 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '忽略 rev，强制核对 64 条价格'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 拉 overrides 比价 → 有变化才改 index.html（内部跑 verify_market + cross_check，挂了自动回滚）
+        run: python sync_prices.py --apply ${{ github.event.inputs.force == 'true' && '--force' || '' }}
+
+      - name: 提交并推送（有变化才提交）
+        run: |
+          if git diff --quiet -- index.html data/market_state.json; then
+            echo "价格没变，不用提交"
+            exit 0
+          fi
+          REV=$(python -c 'import json;print(json.load(open("data/market_state.json",encoding="utf-8"))["rev"])')
+          git config user.name 'maplex-sync-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html data/market_state.json data/market_overrides_live.json data/page_prices.json
+          git commit -m "chore(行情): 自动同步 maplex 站上生效价（rev ${REV}）"
+          git push
