@@ -339,7 +339,7 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
       <h2>同一目标，买哪件胚子更划算 <span class="hint" id="cmpHint">按当前目标 T 现算；价格是满属性胚子价，可回「① 装备」改；点行可切到那件</span></h2>
       <div class="tablewrap" style="max-height:520px"><table id="cmpTable">
         <thead><tr><th>装备</th><th class="num">基础折算</th><th class="num">胚子价</th>
-          <th class="num">保本售价（不算回血）</th><th class="num">单件达标率</th><th class="num">每点成本</th></tr></thead>
+          <th class="num">保本售价（不算回血）</th><th class="num" title="把终局里没达标但有分的半成品，按该胚子自己那张「成本 / 售价表」的保本价折成钱，从成本里抵掉再 ÷ 达标率；跟右上角的回血开关无关，这一列永远按算回血显示">保本售价（算回血）</th><th class="num">单件达标率</th><th class="num">每点成本</th></tr></thead>
         <tbody></tbody></table></div>
     </div>
   </section>
@@ -921,19 +921,21 @@ if (typeof document !== 'undefined') (() => {
   /* 半成品回收价 = 该点数在「成本 / 售价表」里的保本售价（不含回血的原表值）
      —— 全部来自页面自己算的 DP，没有任何隐藏的硬编码价格表；回血关掉时返回 null（当废物） */
   const beRawCache = new Map();
-  function cfgKey(){
-    return JSON.stringify([cfg.equip.slots, cfg.equip.baseInt, cfg.equip.baseMatk, cfg.equip.price, cfg.rate,
-      cfg.scrolls.map(x => [x.id, x.p, x.int, x.matk, x.destroy, x.price, x.enabled])]);
+  function cfgKeyOf(c){
+    return JSON.stringify([c.equip.slots, c.equip.baseInt, c.equip.baseMatk, c.equip.price, c.rate,
+      c.scrolls.map(x => [x.id, x.p, x.int, x.matk, x.destroy, x.price, x.enabled])]);
   }
-  function beRaw(m){
+  function cfgKey(){ return cfgKeyOf(cfg); }
+  function beRawOf(c, m){
     if (!(m > 0)) return 0;
-    const key = cfgKey() + '|' + m;
+    const key = cfgKeyOf(c) + '|' + m;
     if (beRawCache.has(key)) return beRawCache.get(key);
-    const r = Calc.breakEven(cfg, m);
+    const r = Calc.breakEven(c, m);
     const v = (r && r.cost) || 0;
     beRawCache.set(key, v);
     return v;
   }
+  function beRaw(m){ return beRawOf(cfg, m); }
   const salvFn = () => ui.salv ? beRaw : null;
   /* 当前卷轴组的增益列表文本（"每槽只能 +5/+2" 之类的提示用） */
   function gainTxt(){
@@ -1544,22 +1546,30 @@ if (typeof document !== 'undefined') (() => {
     const rows = g.equips.map(e => {
       const c2 = {...cfg, equip: {...cfg.equip, id:e[0], name:e[1], slots:e[2], baseInt:e[3], baseMatk:e[4], price:e[5] || e[6] || 1}};
       const be = (T > Calc.maxReach(c2)) ? null : Calc.breakEven(c2, T);
-      return {e, be};
+      return {e, be, c2};
     }).sort((a, b) => (a.be ? a.be.cost : Infinity) - (b.be ? b.be.cost : Infinity));   // 便宜的排前面
     const bestCost = rows.length && rows[0].be ? rows[0].be.cost : null;
-    rows.forEach(({e, be}) => {
+    rows.forEach(({e, be, c2}) => {
       const cur = cfg.equip.id === e[0];
       const isBest = be && bestCost != null && Math.abs(be.cost - bestCost) < 1;
       const tr = document.createElement('tr');
       if (cur) tr.style.fontWeight = '600';
       const name = `${e[1]}${cur ? ' · 当前' : ''}${isBest ? ' <span class="tag">最省</span>' : ''}`;
       const baseVal = e[3]*cfg.rate + e[4];
+      let net = null;
+      if (be && be.q > 0 && be.dist){
+        // 算回血：半成品按「这件胚子」自己在售价表里的保本价回收（跟回血开关无关，这列固定算回血）
+        const svl = Calc.expSalvage(T, be, m => beRawOf(c2, m));
+        net = (c2.equip.price + be.scrollCost - svl) / be.q;
+      }
       if (!be){
         tr.innerHTML = `<td>${name}</td><td class="num">${baseVal}</td><td class="num">${fmtM(e[5])}</td>`
-          + '<td class="num">—</td><td class="num">—</td><td class="num">—</td>';
+          + '<td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>';
       } else {
         tr.innerHTML = `<td>${name}</td><td class="num">${baseVal}</td><td class="num">${fmtM(e[5])}</td>`
-          + `<td class="num"><b>${fmtM(be.cost)}</b></td><td class="num">${pct(be.q)}</td><td class="num">${fmtM(be.cost / T)}</td>`;
+          + `<td class="num"><b>${fmtM(be.cost)}</b></td>`
+          + `<td class="num">${net != null ? fmtM(net) : '—'}${net != null && net < be.cost - 1 ? `<div class="note" style="font-size:10.5px">省 ${fmtM(be.cost - net)}</div>` : ''}</td>`
+          + `<td class="num">${pct(be.q)}</td><td class="num">${fmtM(be.cost / T)}</td>`;
       }
       tr.style.cursor = 'pointer';
       tr.title = '点一下切到这件（目标 T 不变）';
