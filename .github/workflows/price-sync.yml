@@ -43,6 +43,6 @@ jobs:
           REV=$(python -c 'import json;print(json.load(open("data/market_state.json",encoding="utf-8"))["rev"])')
           git config user.name 'maplex-sync-bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.html data/market_state.json data/market_overrides_live.json data/page_prices.json
+          git add -A -- index.html data/market_state.json data/market_overrides_live.json
           git commit -m "chore(行情): 自动同步 maplex 站上生效价（rev ${REV}）"
           git push
