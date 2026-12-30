@@ -68,6 +68,8 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
 .kpis.six{grid-template-columns:repeat(6,1fr)}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
 .kpi .k{font-size:12px;color:var(--sub)}
+.kpi .kh{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.kpi .kh .chip{height:20px;padding:0 7px;font-size:11px;border-radius:10px;white-space:nowrap;flex:none}
 .kpi .v{font-size:19px;font-weight:600;margin-top:2px;letter-spacing:.2px}
 .kpi .n{font-size:11px;color:#9aa1ab;margin-top:2px}
 .kpi.good .v{color:var(--good)} .kpi.bad .v{color:var(--bad)} .kpi.accent .v{color:var(--accent)}
@@ -220,7 +222,6 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
     <h2>③ 目标 <span class="hint">“最少花多少钱，稳定砸出 T 点折算魔攻”</span></h2>
     <div class="row">
       <div class="field"><label>目标 T（折算魔攻 / 法袍=总智力，含基础）</label><input type="number" id="optTarget" value="16" min="1"></div>
-      <button class="chip on" id="salvTog" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button>
     </div>
     <div class="note" id="optHint" style="margin-top:6px"></div>
   </div>
@@ -328,7 +329,7 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
   <!-- ============ 售价表 ============ -->
   <section id="tab-price" class="hidden">
     <div class="card">
-      <h2>各目标属性的最少期望成本 <span class="hint" id="priceHint">重复买装备砸到达标为止；按「至少砸中几张低概率卷（10% / 30%）」分台阶、底色分区；点击某行可看该档的最优策略</span></h2>
+      <h2>各目标属性的最少期望成本 <button class="chip salvTog on" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button> <span class="hint" id="priceHint">重复买装备砸到达标为止；按「至少砸中几张低概率卷（10% / 30%）」分台阶、底色分区；点击某行可看该档的最优策略</span></h2>
       <div class="tablewrap" style="max-height:520px"><table id="priceTable">
         <thead><tr><th class="num">目标 T</th><th class="num">保本售价</th><th class="num">单件成功率</th>
           <th class="num">期望装备数</th><th class="num">每件卷轴费</th><th class="num">每点成本</th><th>首手</th></tr></thead>
@@ -980,7 +981,7 @@ if (typeof document !== 'undefined') (() => {
     const prep = {items: prepItems, total: prepItems.reduce((a, b) => a + b.n, 0)};
     hint.textContent = targetHintText();
     $('#optKpis').innerHTML = `
-      <div class="kpi accent"><div class="k">保本售价（最小期望总成本${sv ? ' · 含回血' : ''}）</div><div class="v">${fmtM(beNet)}</div>
+      <div class="kpi accent"><div class="kh"><div class="k">保本售价（最小期望总成本）</div><button class="chip salvTog${sv ? ' on' : ''}" id="salvTog" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button></div><div class="v">${fmtM(beNet)}</div>
         <div class="n">${sv ? (beNet < be.cost - 1 ? `扣掉半成品回收（按成本/售价表保本价）；不算回血：${fmtM(be.cost)}` : `本档没有带分的半成品；不算回血：${fmtM(be.cost)}`) : '含装备，砸到达标为止'}</div></div>
       <div class="kpi"><div class="k">单件达标概率</div><div class="v">${pct(chosen.q)}</div>
         <div class="n">下面这套策略在一件装备内的成功率</div></div>
@@ -1550,7 +1551,7 @@ if (typeof document !== 'undefined') (() => {
 
   function renderAll(){
     document.querySelectorAll('#sqrtOpt').forEach(b => b.classList.toggle('on', ui.sqrt));
-    document.querySelectorAll('#salvTog').forEach(b => b.classList.toggle('on', ui.salv));
+    document.querySelectorAll('.salvTog').forEach(b => b.classList.toggle('on', ui.salv));
     const th = $('#optHint'); if (th) th.textContent = targetHintText();
     if (ui.tab === 'best') renderOpt();
     else { renderPriceTable(); renderCmp(); }
@@ -1574,7 +1575,11 @@ if (typeof document !== 'undefined') (() => {
   $('#optTarget').oninput = () => { clearTimeout(tTimer); tTimer = setTimeout(applyTarget, 250); };
   $('#optTarget').onchange = applyTarget;
   $('#sqrtOpt').onclick = () => { ui.sqrt = !ui.sqrt; renderAll(); };
-  $('#salvTog').onclick = () => { ui.salv = !ui.salv; renderAll(); };
+  /* 含半成品回血开关：保本售价 KPI 卡里一个 + 售价表卡片头一个，都用 class=savTog，事件走委托（KPI 卡是每次重绘的） */
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.salvTog')) return;
+    ui.salv = !ui.salv; renderAll();
+  });
   $('#viewTree').onclick = () => { ui.polView = 'tree'; ui.polPinned = true; renderAll(); };
   $('#viewTable').onclick = () => { ui.polView = 'table'; ui.polPinned = true; renderAll(); };
   /* 背包格：按结局筛选 + 正序/倒序 */
