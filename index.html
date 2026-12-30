@@ -404,11 +404,21 @@ const SHIELDS = [
   [1092057,"永恒魔光盾（150 级）",10,6,0,40000000]
 ];
 
-/* 手套组：绿色连指手套 6 槽无属性（站上点评「砸 30% 魔攻用」）5,000,000；工地手套·黄 5 槽满 2 智 300 万；马绍尔手套·赤 5 槽满 3 智 900 万 */
+/* 手套组（按等级排）：全职业里还有两只 7 槽的——工地手套·褐（天然 2800 万）、马绍尔手套·黄（满属性 2600 万）；
+   25~40 级法师手套只留满属 3 / 4 智的（黑贤者 25 · 黑守护 30 · 黑神圣 35 · 蓝精灵 40 智3 · 黑精灵 40 智4），
+   这 5 只在 maplex 上没有行情，单价先按 NPC 价占位，装备提示里会标「站上无行情…请按实际改」
+   格式：[id, 名称, 槽数, 基础智, 基础魔攻, 单价, 备用价, 备注] */
 const GLOVES = [
   [1082145,"工地手套·黄（10 级 · 全职业）",5,2,0,3000000],
+  [1082149,"工地手套·褐（10 级 · 全职业）",7,0,0,28000000,0,"天然 7 槽 2800 万（站上另有 14攻 4.39 亿）"],
   [1082228,"绿色连指手套（15 级 · 全职业）",6,0,0,5000000],
-  [1082175,"马绍尔手套·赤（20 级 · 全职业）",5,3,0,9000000]
+  [1082175,"马绍尔手套·赤（20 级 · 全职业）",5,3,0,9000000],
+  [1082179,"马绍尔手套·黄（20 级 · 全职业）",7,0,0,26000000,0,"满属性 2600 万"],
+  [1082028,"黑贤者手套（25 级）",5,3,0,20000,0,"站上无行情，单价暂按 NPC 价，请按实际改"],
+  [1082053,"黑守护手套（30 级）",5,3,0,27500,0,"站上无行情，单价暂按 NPC 价，请按实际改"],
+  [1082056,"黑神圣手套（35 级）",5,3,0,37500,0,"站上无行情，单价暂按 NPC 价，请按实际改"],
+  [1082063,"蓝精灵手套（40 级）",5,3,0,42500,0,"站上无行情，单价暂按 NPC 价，请按实际改"],
+  [1082064,"黑精灵手套（40 级）",5,4,0,45000,0,"站上无行情，单价暂按 NPC 价，请按实际改"]
 ];
 
 /* 装备类型（以后加武器等：往这里追加一个组就行） */
@@ -420,7 +430,7 @@ const EQUIP_GROUPS = [
    opt:optStd},
   {key:'shield', typeName:'盾牌', label:'法师盾牌（7 / 10 槽）', word:'盾牌', defaultId:1092021, defAdd:18, equips:SHIELDS, scrolls:SHIELD_SCROLL_DEF,
    opt:optStd},
-  {key:'glove', typeName:'手套', label:'法师手套（5 / 6 槽）', word:'手套', defaultId:1082228, defAdd:18, equips:GLOVES, scrolls:GLOVE_SCROLL_DEF,
+  {key:'glove', typeName:'手套', label:'手套（5 / 6 / 7 槽）', word:'手套', defaultId:1082228, defAdd:18, equips:GLOVES, scrolls:GLOVE_SCROLL_DEF,
    opt:optStd}
 ];
 
@@ -649,7 +659,8 @@ if (typeof document !== 'undefined') (() => {
   const syncEquipHint = () => {
     eqHintEl.textContent = `${cfg.equip.name} · ${cfg.equip.slots} 槽 · 基础智 ${cfg.equip.baseInt}`
       + (cfg.equip.baseMatk ? ` · 基础魔攻 ${cfg.equip.baseMatk}` : '')
-      + ` · 折算魔攻 ${Calc.base(cfg)}`;
+      + ` · 折算魔攻 ${Calc.base(cfg)}`
+      + (cfg.equip.note ? ` · ${cfg.equip.note}` : '');
   };
   eqType.onchange = () => { fillEquipSel(eqType.value); applyEquip(); };
   eqSel.onchange = () => applyEquip();
@@ -660,7 +671,7 @@ if (typeof document !== 'undefined') (() => {
     lastPick[g.key] = id;
     const groupChanged = cfg.setKey !== g.key;
     cfg.setKey = g.key;
-    cfg.equip = {id:e[0], name:e[1], slots:e[2], baseInt:e[3], baseMatk:e[4], price:e[5] || e[6] || 1, word:g.word};
+    cfg.equip = {id:e[0], name:e[1], slots:e[2], baseInt:e[3], baseMatk:e[4], price:e[5] || e[6] || 1, word:g.word, note:e[7] || ''};
     cfg.scrolls = scrollMem[g.key];
     $('#eqSlots').value = cfg.equip.slots; $('#eqInt').value = cfg.equip.baseInt;
     $('#eqMatk').value = cfg.equip.baseMatk; $('#eqPrice').value = cfg.equip.price;
@@ -1335,7 +1346,8 @@ if (typeof document !== 'undefined') (() => {
       const isBest = be && bestCost != null && Math.abs(be.cost - bestCost) < 1;
       const tr = document.createElement('tr');
       if (cur) tr.style.fontWeight = '600';
-      const name = `${e[1]}${cur ? ' · 当前' : ''}${isBest ? ' <span class="tag">最省</span>' : ''}`;
+      const name = `${e[1]}${cur ? ' · 当前' : ''}${isBest ? ' <span class="tag">最省</span>' : ''}`
+        + (e[7] ? ` <span class="tag" title="${e[7]}">无行情</span>` : '');
       const baseVal = e[3]*cfg.rate + e[4];
       if (!be){
         tr.innerHTML = `<td>${name}</td><td class="num">${baseVal}</td><td class="num">${fmtM(e[5])}</td>`
