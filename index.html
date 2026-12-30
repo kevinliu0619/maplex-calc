@@ -220,7 +220,6 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
     <h2>③ 目标 <span class="hint">“最少花多少钱，稳定砸出 T 点折算魔攻”</span></h2>
     <div class="row">
       <div class="field"><label>目标 T（折算魔攻 / 法袍=总智力，含基础）</label><input type="number" id="optTarget" value="16" min="1"></div>
-      <button class="primary" id="runOpt" title="按目标 T 重算：最优策略 + 成本 / 售价表（含下面的胚子对比）都跟着走">重新计算</button>
       <button class="chip on" id="salvTog" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button>
     </div>
     <div class="note" id="optHint" style="margin-top:6px"></div>
@@ -1506,7 +1505,7 @@ if (typeof document !== 'undefined') (() => {
           <td class="num">${fmtM(be.scrollCost)}</td>
           <td class="num">${fmtM(netC / T)}</td>
           <td>${first && first.act ? shortName(first.act) : '—'}</td>`;
-        tr.onclick = () => { ui.optT = T; $('#optTarget').value = T; setTab('best'); renderOpt(); };
+        tr.onclick = () => { ui.optT = T; $('#optTarget').value = T; setTab('best'); };
         tb.appendChild(tr);
       });
     });
@@ -1566,11 +1565,14 @@ if (typeof document !== 'undefined') (() => {
   }
   document.querySelectorAll('.tab').forEach(el => el.onclick = () => setTab(el.dataset.tab));
 
-  $('#runOpt').onclick = () => {
+  /* 目标 T 实时生效：一边输一边算（250ms 防抖，避免敲 "173" 时中间态反复重算），失焦/回车也立刻算一次 */
+  const applyTarget = () => {
     ui.optT = Math.max(1, +$('#optTarget').value || 1);
-    renderAll();                                   // 按当前页签刷新（售价表页也要跟着换 T）
+    renderAll();                                   // 按当前页签刷新（售价表页 / 胚子对比也跟着换 T）
   };
-  $('#optTarget').onchange = () => $('#runOpt').click();
+  let tTimer = null;
+  $('#optTarget').oninput = () => { clearTimeout(tTimer); tTimer = setTimeout(applyTarget, 250); };
+  $('#optTarget').onchange = applyTarget;
   $('#sqrtOpt').onclick = () => { ui.sqrt = !ui.sqrt; renderAll(); };
   $('#salvTog').onclick = () => { ui.salv = !ui.salv; renderAll(); };
   $('#viewTree').onclick = () => { ui.polView = 'tree'; ui.polPinned = true; renderAll(); };
