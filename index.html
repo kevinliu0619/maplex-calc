@@ -64,7 +64,8 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
 .tabs{display:flex;gap:6px;margin:2px 0 12px}
 .tab{padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--sub);border:1px solid transparent}
 .tab.on{background:var(--card);border-color:var(--line);color:var(--text);font-weight:600}
-.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpis.six{grid-template-columns:repeat(6,1fr)}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
 .kpi .k{font-size:12px;color:var(--sub)}
 .kpi .v{font-size:19px;font-weight:600;margin-top:2px;letter-spacing:.2px}
@@ -91,8 +92,8 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
   .twocol{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr)}
   #polTreeWrap{max-height:560px}
 }
-@media(max-width:1300px){.kpis{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:900px){.split{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1300px){.kpis,.kpis.six{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.split{grid-template-columns:1fr}.kpis,.kpis.six{grid-template-columns:repeat(2,1fr)}}
 .cfggrid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
 .cfggrid>.card{margin-bottom:0;min-width:0}
 @media(min-width:1480px){.cfggrid{grid-template-columns:minmax(420px,560px) minmax(0,1fr)}}
@@ -906,9 +907,10 @@ if (typeof document !== 'undefined') (() => {
         <div class="n">${sv && salvExp > 1 ? `单次尝试的期望卷轴支出；另回收半成品 ${fmtM(salvExp)}` : '单次尝试的期望卷轴支出'}</div></div>
       <div class="kpi"><div class="k">预计卷轴准备</div><div class="v">${prep.total} 张</div>
         <div class="n">${prep.items.length ? prep.items.map(x => `${x.label} ×${x.n}`).join(' · ') : '—'}　（冲 1 件达标品，期望张数向上取整）</div></div>
-      <div class="kpi ${profit > 0.5 ? 'good' : (profit < -0.5 ? 'bad' : '')}"><div class="k">按售价 ${fmtM(P)} 的期望利润</div>
+      ${priceMode ? `<div class="kpi ${profit > 0.5 ? 'good' : (profit < -0.5 ? 'bad' : '')}"><div class="k">按售价 ${fmtM(P)} 的期望利润</div>
         <div class="v">${profit >= 0 ? '+' : '−'}${fmtM(Math.abs(profit))}</div>
-        <div class="n">售价 × 达标率 − 卷轴费 − 装备</div></div>`;
+        <div class="n">售价 × 达标率${sv && salvExp > 1 ? ' + 半成品回收' : ''} − 卷轴费 − 装备</div></div>` : ''}`;
+    $('#optKpis').className = 'kpis' + (priceMode ? ' six' : '');
     // 保本售价的算式（把 KPI 里的四个数串起来，方便核对）
     $('#optFormula').innerHTML = sv
       ? `保本售价怎么来的：<b>（装备 ${Math.round(cfg.equip.price).toLocaleString()} + 每件期望卷轴费 ${fmtM(chosen.scrollCost)}`
