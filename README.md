@@ -255,7 +255,7 @@
 1. **工地手套·褐 1082149**：站上 override 的 `prices` 是**空数组**（等于把 catalog 的 天然 2800 万 / 14攻 4.39 亿 删了，站上显示无行情）。老大确认：**先按有价的算**，页面继续用 catalog 的 28,000,000（白名单里写了原因）。
 2. **红星光长袍 1050036**：站上 override 是 **800,000**（满属性，12-13 改的）。老大确认：**按站上的**，页面已从手填 100 万改成 80 万，法袍结果重算（T=15 3155 万、T=20 7623 万、T=25 2.15 亿、T=30 6.95 亿、T=35 24.7 亿）。
 
-## 每日自动跟价（2026-12-30 加）
+## 每日自动跟价（2026-12-30 加，已迁到 GitHub Actions）
 
 脚本：`sync_prices.py`（配 `verify_market.py` / `export_prices.js` / `cross_check.js`+`cross_ref.py` / `deploy.py`）
 
@@ -279,12 +279,17 @@ python sync_prices.py --overrides data/xxx.json   # 离线：用本地 overrides
 - 站上 override 的 `prices` 是**空数组**（标无行情）→ 不自动清零，只提示人工确认。
 - 多档价格默认取第一档（= maplex 卡片主价）；页面特意选别的档位写在 `CONDITION_PICK`（现在只有 1102042 浪人披风·紫 → `8魔攻`）。
 
-**已挂 Windows 计划任务**：`maplex-price-sync`，每天 09:30 跑 `daily_sync.cmd`（内部 `sync_prices.py --apply --deploy`，输出追加到 `data/sync.log`）。
-查：`schtasks /Query /TN maplex-price-sync /FO LIST`；删：`schtasks /Delete /TN maplex-price-sync /F`；改时间：`schtasks /Change /TN maplex-price-sync /ST 21:00`。
-任务里的 python 写死成 `C:\Users\36528\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe`（Hermes venv），换机器要改 `daily_sync.cmd`。
+**现在跑在哪：GitHub Actions（2026-12-30 改成云端，本机不用开机）**
 
-> 注：`deploy.py` 用的是 Windows 凭据管理器里的 GitHub PAT（`git credential fill`），所以要**在当前 Windows 用户已登录**的会话里跑；锁屏没事，注销/换用户就不行。
-> 提示行里那些带数字的备注（比如「满属性 8 魔攻 2000 万」）已经全部改成「自动跟价」这种不带数字的写法，免得价格变了文案还是旧的。
+- 工作流：`.github/workflows/price-sync.yml`（仓库 `kevinliu0619/maplex-calc`），每天 **09:30（北京时间）= cron `30 1 * * *`**，也可以去 Actions 页面点 **Run workflow** 手动触发（有个 `force` 勾选框 = 忽略 rev 强制核对 64 条）。
+- 流程：`checkout` → Python 3.11 + Node 20（都是 stdlib，不用装包）→ `python sync_prices.py --apply`（内部自己会跑 `verify_market.py` + `cross_check.js`，挂了自动回滚 index.html 并以非 0 退出，工作流就红给你看）→ 有变化才 `git commit && git push`（用 Actions 自带的 `GITHUB_TOKEN`，`permissions: contents: write`，不需要 PAT）→ GitHub Pages 自动重新发布。
+- 提交内容：`index.html`、`data/market_state.json`、`data/market_overrides_live.json`；提交信息 `chore(行情): 自动同步 maplex 站上生效价（rev …）`，作者 `maplex-sync-bot`。**价格没变就什么都不提交**（工作流日志里写「价格没变，不用提交」）。
+- CI 用到但本机原来没有的文件：`data/catalog_prices.json`（64 条 catalog 快照价，压缩成 `{id: [[amount, condition], …]}`；`sync_prices.py` / `verify_market.py` 优先读它，本地没有时才退回 `data/items/<id>.json`，所以 CI 不用带 200 多个 item JSON）、`dp_overall.py` + `cross_ref.py` + `cross_check.js` + `export_prices.js`。
+- 实测（2026-12-30）：手动触发 `force` 跑通两次 —— ①刻意把线上耳环 10% 卷改价成 1,500,000 再触发，工作流日志 `要改价：1 条 → 1,500,000 → 1,699,999 [override]`、`verify_market exit=0`、`cross_check exit=0`、`✅ 改了 1 条价格并过了校验`、commit `8f8120e` 推上、Pages 重建后线上 `price:1699999`（sha1 和本地一致）；②没变化时跑完只打印「价格已经和站上一致」不提交。
+- 小工具：`gh_actions.py`（`runs` / `dispatch [force]` / `log <run_id>`）、`gh_file.py`（`get`/`put` 仓库任意文件）、`push_repo_files.py`（批量推自动化那套文件）。
+- 注意：①GitHub 的 cron 是 **UTC**，且高峰期会**延迟几分钟~十几分钟**；②仓库 60 天没有任何活动时 GitHub 会自动停用 schedule，去 Actions 页面 **Enable workflow** 就能恢复（手动 Run workflow 也会留下活动）；③`checkedAt/appliedAt` 记的是 runner 的 UTC 时间，比北京时间少 8 小时；④`market_state.json` 跟着仓库走，所以本地和线上是同一份（本地改完先 `python deploy.py --pull` 拉齐）。
+- 本机计划任务 `maplex-price-sync` 已经删掉（`daily_sync.cmd` 留着当手动跑法：`python sync_prices.py --apply --deploy`，本机跑会走 `deploy.py` 用凭据管理器里的 PAT 推）。
+- **本地改 index.html 之前先 `python deploy.py --pull`**：`deploy.py` 现在会先比线上 index.html，发现不一样（多半是 Actions 跟价改的）就直接拒绝推送并提示，加 `--force-remote` 才硬推。
 
 ## 预计卷轴准备（KPI 区新增一卡，2026-12-30 补）
 
