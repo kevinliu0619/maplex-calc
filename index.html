@@ -493,51 +493,38 @@ const HELM_SCROLL_DEF = [
 ];
 
 /* 头盔组：三只全职业满属性帽（base 取范围上限）
-   扎昆 1002357：50 级 · 10 槽 · 智 13~17（满 17）· 站上无行情，按 NPC 50 万占位
-   六手邪神（Ravana）1003068：70 级 · 7 槽 · 智 16~20（满 20）· 站上无行情，NPC 价 1 占位
-   塔尔加帽（智）1003023：80 级 · 10 槽 · 智 15~19（满 19）· 站上无行情，按 NPC 60 万占位
+   扎昆 1002357：50 级 · 10 槽 · 智 13~17（满 17）
+   六手邪神（Ravana）1003068：70 级 · 7 槽 · 智 16~20（满 20）
+   塔尔加帽（智 / 狮熊头）1003023：80 级 · 10 槽 · 智 15~19（满 19）
+   三只站上都没行情 → 老大统一定价 800 万（成本价）
    格式：[id, 名称, 槽数, 基础智, 基础魔攻, 单价, 备用价, 备注] */
 const HELMETS = [
-  [1002357,"扎昆头盔（50 级 · 满17智）",10,17,0,500000,0,"站上无行情（override prices 为空）· 暂按 NPC 50 万占位，填实际胚子价"],
-  [1003068,"六手邪神头盔（70 级 · 满20智）",7,20,0,1,0,"站上无行情 · 暂按 NPC 价 1 占位，填实际胚子价"],
-  [1003023,"塔尔加帽·智（80 级 · 满19智）",10,19,0,600000,0,"站上无行情 · 暂按 NPC 60 万占位，填实际胚子价"]
+  [1002357,"扎昆头盔（50 级 · 满17智）",10,17,0,8000000,0,"老大给的 800 万（站上无行情，按成本算）"],
+  [1003068,"六手邪神头盔（70 级 · 满20智）",7,20,0,8000000,0,"老大给的 800 万（站上无行情，按成本算）"],
+  [1003023,"塔尔加帽·智（狮熊头 · 80 级 · 满19智）",10,19,0,8000000,0,"老大给的 800 万（站上无行情，按成本算）"]
 ];
 
-/* Aufheben（阿夫赫本）王冠组：只能用专属卷，站上三张卷 + 王冠全都没有行情
-   2040040 智+2 50% 不炸 / 2040035 智+3 50% 诅咒（失败 50% 炸）/ 2040037 奇迹卷 5% 全属性+4（=智+4）
-   默认三张都不勾、价 0（不然 0 价会被当成白送），填价并勾选后才出结果 */
-const AUF_SCROLL_DEF = [
-  {id:2040040,name:'Aufheben 智力卷 50%',short:'50%',p:0.50,int:2,matk:0,destroy:0,   price:0, enabled:false,dark:false,note:'无行情·填价再勾'},
-  {id:2040035,name:'Aufheben 智力暗卷 50%',short:'诅咒 50%',p:0.50,int:3,matk:0,destroy:0.5, price:0, enabled:false,dark:true,note:'无行情·填价再勾'},
-  {id:2040037,name:'Aufheben 奇迹卷 5%（全属+4）',short:'奇迹 5%',p:0.05,int:4,matk:0,destroy:0, price:0, enabled:false,dark:false,note:'无行情·填价再勾'}
+/* 短杖组：Elemental Wand 5~8（130 级 · 7 槽 · 魔攻 140~150，满属性 150）—— 法师毕业短杖
+   短杖魔力卷（100% 魔攻1 / 60% 魔攻2 智1 / 10% 魔攻5 智3 / 70% 诅咒 魔攻2 智1 / 30% 诅咒 魔攻5 智3）
+   —— 价格全来自 maplex：100% 7 万（NPC 购买）/ 60% 13 万 / 10% 38 万 / 70% 诅咒 35 万 / 30% 诅咒 400 万（override，catalog 旧值 590 万）
+   65%（2043706）/ 15%（2043707）/ 5 周年 40%（2043708）站上没行情，不进策略 */
+const WAND_SCROLL_DEF = [
+  {id:2043700,name:'短杖魔力卷轴 100%',short:'100%',p:1.00,int:0,matk:1,destroy:0,   price:70000,   enabled:true, dark:false},
+  {id:2043701,name:'短杖魔力卷轴 60%',short:'60%',p:0.60,int:1,matk:2,destroy:0,   price:130000,  enabled:true, dark:false},
+  {id:2043702,name:'短杖魔力卷轴 10%',short:'10%',p:0.10,int:3,matk:5,destroy:0,   price:380000,  enabled:true, dark:false},
+  {id:2043704,name:'短杖魔力诅咒卷轴 70%',short:'诅咒 70%',p:0.70,int:1,matk:2,destroy:0.5, price:350000,  enabled:true, dark:true},
+  {id:2043705,name:'短杖魔力诅咒卷轴 30%',short:'诅咒 30%',p:0.30,int:3,matk:5,destroy:0.5, price:4000000, enabled:true, dark:true}
 ];
 
-/* Aufheben 王冠 1002972：175 级 · 10 槽 · 四维 18~22（满 22）· 站上无行情，按 NPC 10 万占位 */
-const AUFS = [
-  [1002972,"阿夫赫本王冠（175 级 · 满22智）",10,22,0,100000,0,"站上无行情 · 暂按 NPC 10 万占位；三张专属卷也都没行情，填价并勾选后才出结果"]
-];
-
-/* 长杖组：Elemental Staff 5~8（163 级 · 7 槽 · 魔攻 173~183，满属性 183）—— 法师毕业法杖
-   长杖魔力卷（100% 魔攻1 / 60% 魔攻2 智1 / 10% 魔攻5 智3 / 70% 诅咒 魔攻2 智1 / 30% 诅咒 魔攻5 智3）
-   —— 价格全来自 maplex marketPrices：10% 才 7.5 万、30% 诅咒 40 万（同样 +5 魔攻 +3 智，30% 成功率高所以贵）
-   65%（2043806）/ 15%（2043807）/ 5 周年 40%（2043808）站上没行情，不进策略 */
-const STAFF_SCROLL_DEF = [
-  {id:2043800,name:'长杖魔力卷轴 100%',short:'100%',p:1.00,int:0,matk:1,destroy:0,   price:70000,  enabled:true, dark:false},
-  {id:2043801,name:'长杖魔力卷轴 60%',short:'60%',p:0.60,int:1,matk:2,destroy:0,   price:150000, enabled:true, dark:false},
-  {id:2043802,name:'长杖魔力卷轴 10%',short:'10%',p:0.10,int:3,matk:5,destroy:0,   price:75000,  enabled:true, dark:false},
-  {id:2043804,name:'长杖魔力诅咒卷轴 70%',short:'诅咒 70%',p:0.70,int:1,matk:2,destroy:0.5, price:150000, enabled:true, dark:true},
-  {id:2043805,name:'长杖魔力诅咒卷轴 30%',short:'诅咒 30%',p:0.30,int:3,matk:5,destroy:0.5, price:400000, enabled:true, dark:true}
-];
-
-/* 长杖组：四只毕业法杖，站上都是「满属性」价（魔攻 183）；base 智取各自上限
-   朱雀 5 · 智 1~3（满 3）· 300 万 ｜ 玄武 6 · 智 2~4（满 4）· 300 万
-   白虎 7 · 智 0~2（满 2）· 400 万 ｜ 青龙 8 · 无智（运 2~4）· 300 万
+/* 短杖组：四只 130 级毕业短杖，站上都是「满属性」价（魔攻 150）；base 智取各自上限
+   爆炎 5 · 智 1~3（满 3）· 4800 万 ｜ 剧毒 6 · 智 1~3（满 3）· 4200 万
+   寒冰 7 · 无智（运 1~3）· 4200 万 ｜ 狂雷 8 · 无智（运 1~3）· 3800 万
    格式：[id, 名称, 槽数, 基础智, 基础魔攻, 单价, 备用价, 备注] */
-const STAFFS = [
-  [1382049,"朱雀长杖 · Elemental Staff 5",7,3,183,3000000,0,"站上满属性（自动跟价）· 智 1~3 魔攻 173~183"],
-  [1382050,"玄武长杖 · Elemental Staff 6",7,4,183,3000000,0,"站上满属性（自动跟价）· 智 2~4"],
-  [1382051,"白虎长杖 · Elemental Staff 7",7,2,183,4000000,0,"站上满属性（自动跟价）· 智 0~2 运 1~3"],
-  [1382052,"青龙长杖 · Elemental Staff 8",7,0,183,3000000,0,"站上满属性（自动跟价）· 无智 运 2~4"]
+const WANDS = [
+  [1372039,"爆炎之杖 · Elemental Wand 5",7,3,150,48000000,0,"站上满属性（自动跟价）· 智 1~3 魔攻 140~150"],
+  [1372040,"剧毒之杖 · Elemental Wand 6",7,3,150,42000000,0,"站上满属性（自动跟价）· 智 1~3"],
+  [1372041,"寒冰之杖 · Elemental Wand 7",7,0,150,42000000,0,"站上满属性（自动跟价）· 无智 运 1~3"],
+  [1372042,"狂雷之杖 · Elemental Wand 8",7,0,150,38000000,0,"站上满属性（自动跟价）· 无智 运 1~3"]
 ];
 
 /* 装备类型（以后加武器等：往这里追加一个组就行） */
@@ -557,9 +544,7 @@ const EQUIP_GROUPS = [
    opt:optStd},
   {key:'helmet', typeName:'头盔', label:'头盔（扎昆 / 六手邪神 / 塔尔加 · 满属性）', word:'头盔', defaultId:1002357, defAdd:12, equips:HELMETS, scrolls:HELM_SCROLL_DEF,
    opt:optStd},
-  {key:'auf', typeName:'Auf 头', label:'Auf 头 · 阿夫赫本王冠（专属卷）', word:'头盔', defaultId:1002972, defAdd:12, equips:AUFS, scrolls:AUF_SCROLL_DEF,
-   opt:optStd},
-  {key:'staff', typeName:'长杖', label:'长杖 · Elemental Staff 5~8（7 槽 · 满属性）', word:'长杖', defaultId:1382049, defAdd:20, equips:STAFFS, scrolls:STAFF_SCROLL_DEF,
+  {key:'wand', typeName:'短杖', label:'短杖 · Elemental Wand 5~8（7 槽 · 满属性）', word:'短杖', defaultId:1372039, defAdd:20, equips:WANDS, scrolls:WAND_SCROLL_DEF,
    opt:optStd}
 ];
 
@@ -759,7 +744,7 @@ const Calc = (() => {
   return {base, gain, enabled, maxReach, reachableSet, minLowHits, dpTarget, breakEven, bestAtPrice,
           policyStats, scrollUsage, simulateSeq, decisionTable, expSalvage};
 })();
-if (typeof module !== 'undefined') module.exports = {Calc, EARRINGS, OVERALLS, SCROLL_DEF, OVERALL_SCROLL_DEF, EQUIP_GROUPS, HELMETS, HELM_SCROLL_DEF, AUFS, AUF_SCROLL_DEF, STAFFS, STAFF_SCROLL_DEF};
+if (typeof module !== 'undefined') module.exports = {Calc, EARRINGS, OVERALLS, SCROLL_DEF, OVERALL_SCROLL_DEF, EQUIP_GROUPS, HELMETS, HELM_SCROLL_DEF, WANDS, WAND_SCROLL_DEF};
 
 /* ===================== 界面 ===================== */
 if (typeof document !== 'undefined') (() => {
@@ -781,8 +766,7 @@ if (typeof document !== 'undefined') (() => {
     eye: EYE_SCROLL_DEF.map(s => ({...s})),
     cape: CAPE_SCROLL_DEF.map(s => ({...s})),
     helmet: HELM_SCROLL_DEF.map(s => ({...s})),
-    auf: AUF_SCROLL_DEF.map(s => ({...s})),
-    staff: STAFF_SCROLL_DEF.map(s => ({...s}))
+    wand: WAND_SCROLL_DEF.map(s => ({...s}))
   };
   const cfg = {
     setKey: 'earring',
