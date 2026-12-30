@@ -331,7 +331,7 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
     <div class="card" id="cmpCard" style="display:none">
       <h2>同一目标，买哪件胚子更划算 <span class="hint" id="cmpHint">按当前目标 T 现算；价格是满属性胚子价，可回「① 装备」改；点行可切到那件</span></h2>
       <div class="tablewrap" style="max-height:520px"><table id="cmpTable">
-        <thead><tr><th>装备</th><th class="num">基础智</th><th class="num">胚子价</th>
+        <thead><tr><th>装备</th><th class="num">基础折算</th><th class="num">胚子价</th>
           <th class="num">保本售价（不算回血）</th><th class="num">单件达标率</th><th class="num">每点成本</th></tr></thead>
         <tbody></tbody></table></div>
     </div>
@@ -374,12 +374,54 @@ const OVERALLS = [
   [1050100,"蓝浴巾 · 浴袍（全职业）",10,0,0,30000]
 ];
 
-/* 装备类型（以后加武器 / 盾牌 / 手套：往这里追加一个组就行） */
+/* 盾牌组：盾牌魔力卷（10% 智2 魔攻3 / 30% 诅咒 智2 魔攻3 / 60% 智1 魔攻2 / 70% 诅咒 智1 魔攻2）
+   —— 盾牌 100% 卷（2040918）无行情且名字都是脏数据，不进策略 */
+const SHIELD_SCROLL_DEF = [
+  {id:2040920,name:'盾牌魔力卷轴 10%',short:'10%',p:0.10,int:2,matk:3,destroy:0,   price:1890000, enabled:true, dark:false},
+  {id:2040922,name:'盾牌魔力诅咒卷轴 30%',short:'诅咒 30%',p:0.30,int:2,matk:3,destroy:0.5, price:6000000, enabled:true, dark:true},
+  {id:2040919,name:'盾牌魔力卷轴 60%',short:'60%',p:0.60,int:1,matk:2,destroy:0,   price:10000000,enabled:true, dark:false},
+  {id:2040921,name:'盾牌魔力诅咒卷轴 70%',short:'诅咒 70%',p:0.70,int:1,matk:2,destroy:0.5, price:7600000, enabled:true, dark:true}
+];
+
+/* 手套组：手套魔力卷（10% 智3 魔攻3 / 30% 诅咒 智3 魔攻3 / 60% 智1 魔攻1 / 70% 诅咒 智1 魔攻1 / 100% 魔攻1）
+   60% 价用 overrides 的 1,800,000（catalog 旧值 2,599,999） */
+const GLOVE_SCROLL_DEF = [
+  {id:2040816,name:'手套魔力卷轴 10%',short:'10%',p:0.10,int:3,matk:3,destroy:0,   price:2499999, enabled:true, dark:false},
+  {id:2040815,name:'手套魔力诅咒卷轴 30%',short:'诅咒 30%',p:0.30,int:3,matk:3,destroy:0.5, price:15000000,enabled:true, dark:true},
+  {id:2040817,name:'手套魔力卷轴 60%',short:'60%',p:0.60,int:1,matk:1,destroy:0,   price:1800000, enabled:true, dark:false},
+  {id:2040814,name:'手套魔力诅咒卷轴 70%',short:'诅咒 70%',p:0.70,int:1,matk:1,destroy:0.5, price:2099999, enabled:true, dark:true},
+  {id:2040818,name:'手套魔力卷轴 100%',short:'100%',p:1.00,int:0,matk:1,destroy:0,   price:129000,  enabled:true, dark:false}
+];
+
+/* 盾牌组：满属性胚子价全部来自 maplex 行情（marketPrices；overrides 里没有盾牌）
+   锅盖/枫叶盾 是全职业盾（无属性，10 槽/7 槽）；光子盾/电磁光盾 7 槽满 2 智 200 万；冒险岛魔法师盾牌 10 槽满 3 智 9900 万；永恒魔光盾 10 槽满 6 智 4000 万 */
+const SHIELDS = [
+  [1092008,"锅盖（10 级 · 全职业）",7,0,0,100000],
+  [1092030,"枫叶盾（20 级 · 全职业）",10,0,0,50000000],
+  [1092021,"光子盾（22 级）",7,2,0,2000000],
+  [1092029,"电磁光盾（33 级）",7,2,0,2000000],
+  [1092045,"冒险岛魔法师盾牌（64 级）",10,3,0,99000000],
+  [1092057,"永恒魔光盾（150 级）",10,6,0,40000000]
+];
+
+/* 手套组：绿色连指手套 6 槽无属性（站上点评「砸 30% 魔攻用」）5,000,000；工地手套·黄 5 槽满 2 智 300 万；马绍尔手套·赤 5 槽满 3 智 900 万 */
+const GLOVES = [
+  [1082145,"工地手套·黄（10 级 · 全职业）",5,2,0,3000000],
+  [1082228,"绿色连指手套（15 级 · 全职业）",6,0,0,5000000],
+  [1082175,"马绍尔手套·赤（20 级 · 全职业）",5,3,0,9000000]
+];
+
+/* 装备类型（以后加武器等：往这里追加一个组就行） */
+const optStd = e => `${e[1]}（${e[2]} 槽 / 智${e[3]}${e[4] ? ' 魔攻' + e[4] : ''}）`;
 const EQUIP_GROUPS = [
-  {key:'earring', typeName:'耳环', label:'耳环（5 槽）', word:'耳环', defaultId:1032001, equips:EARRINGS, scrolls:SCROLL_DEF,
+  {key:'earring', typeName:'耳环', label:'耳环（5 槽）', word:'耳环', defaultId:1032001, defAdd:16, equips:EARRINGS, scrolls:SCROLL_DEF,
    opt:e => `${e[1]}（${e[2]} 槽 / 智${e[3]} 魔攻${e[4]}）`},
-  {key:'overall', typeName:'法袍', label:'法袍 / 浴袍（10 槽 · 满属性）', word:'法袍', defaultId:1050036, equips:OVERALLS, scrolls:OVERALL_SCROLL_DEF,
-   opt:e => `${e[1]}（${e[2]} 槽 / 智${e[3]}）`}
+  {key:'overall', typeName:'法袍', label:'法袍 / 浴袍（10 槽 · 满属性）', word:'法袍', defaultId:1050036, defAdd:15, equips:OVERALLS, scrolls:OVERALL_SCROLL_DEF,
+   opt:optStd},
+  {key:'shield', typeName:'盾牌', label:'法师盾牌（7 / 10 槽）', word:'盾牌', defaultId:1092021, defAdd:18, equips:SHIELDS, scrolls:SHIELD_SCROLL_DEF,
+   opt:optStd},
+  {key:'glove', typeName:'手套', label:'法师手套（5 / 6 槽）', word:'手套', defaultId:1082228, defAdd:18, equips:GLOVES, scrolls:GLOVE_SCROLL_DEF,
+   opt:optStd}
 ];
 
 /* ===================== 纯计算（可在 node 里复用） ===================== */
@@ -572,7 +614,9 @@ if (typeof document !== 'undefined') (() => {
 
   const scrollMem = {
     earring: SCROLL_DEF.map(s => ({...s})),
-    overall: OVERALL_SCROLL_DEF.map(s => ({...s}))
+    overall: OVERALL_SCROLL_DEF.map(s => ({...s})),
+    shield: SHIELD_SCROLL_DEF.map(s => ({...s})),
+    glove: GLOVE_SCROLL_DEF.map(s => ({...s}))
   };
   const cfg = {
     setKey: 'earring',
@@ -620,8 +664,8 @@ if (typeof document !== 'undefined') (() => {
     cfg.scrolls = scrollMem[g.key];
     $('#eqSlots').value = cfg.equip.slots; $('#eqInt').value = cfg.equip.baseInt;
     $('#eqMatk').value = cfg.equip.baseMatk; $('#eqPrice').value = cfg.equip.price;
-    if (groupChanged){                                // 换组给个默认目标：法袍 = 满属性 + 15（10 槽砸 15 点），耳环 = 16
-      ui.optT = cfg.equip.baseInt + (g.key === 'overall' ? 15 : 16);
+    if (groupChanged){                                // 换组给个默认目标 = 基础折算 + 该组的 defAdd（耳环 16 / 法袍 15 / 盾牌·手套 18）
+      ui.optT = Math.floor(Calc.base(cfg)) + g.defAdd;
       $('#optTarget').value = ui.optT;
       ui.polPinned = false;
     }
@@ -1272,11 +1316,11 @@ if (typeof document !== 'undefined') (() => {
     });
   }
 
-  /* 法袍专属：同一目标 T 下，各档满属性胚子 + 浴袍 的保本售价对比（耳环组不显示） */
+  /* 同一目标 T 下，当前装备类型里各件胚子的保本售价对比（越便宜越靠前） */
   function renderCmp(){
     const card = $('#cmpCard'); if (!card) return;
     const g = EQUIP_GROUPS.find(x => x.key === cfg.setKey);
-    if (!g || g.key !== 'overall'){ card.style.display = 'none'; return; }
+    if (!g){ card.style.display = 'none'; return; }
     card.style.display = '';
     const T = ui.optT;
     const tb = $('#cmpTable tbody'); tb.innerHTML = '';
@@ -1292,11 +1336,12 @@ if (typeof document !== 'undefined') (() => {
       const tr = document.createElement('tr');
       if (cur) tr.style.fontWeight = '600';
       const name = `${e[1]}${cur ? ' · 当前' : ''}${isBest ? ' <span class="tag">最省</span>' : ''}`;
+      const baseVal = e[3]*cfg.rate + e[4];
       if (!be){
-        tr.innerHTML = `<td>${name}</td><td class="num">${e[3]}</td><td class="num">${fmtM(e[5])}</td>`
+        tr.innerHTML = `<td>${name}</td><td class="num">${baseVal}</td><td class="num">${fmtM(e[5])}</td>`
           + '<td class="num">—</td><td class="num">—</td><td class="num">—</td>';
       } else {
-        tr.innerHTML = `<td>${name}</td><td class="num">${e[3]}</td><td class="num">${fmtM(e[5])}</td>`
+        tr.innerHTML = `<td>${name}</td><td class="num">${baseVal}</td><td class="num">${fmtM(e[5])}</td>`
           + `<td class="num"><b>${fmtM(be.cost)}</b></td><td class="num">${pct(be.q)}</td><td class="num">${fmtM(be.cost / T)}</td>`;
       }
       tr.style.cursor = 'pointer';
