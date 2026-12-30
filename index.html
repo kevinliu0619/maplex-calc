@@ -832,6 +832,7 @@ if (typeof document !== 'undefined') (() => {
       ui.optT = Math.floor(Calc.base(cfg)) + g.defAdd;
       $('#optTarget').value = ui.optT;
       ui.polPinned = false;
+      ui.polView = 'tree';                             // 换组一律回到「树」视图（默认看树）
     }
     syncEquipHint();
     renderScrolls(); renderAll();
@@ -1095,11 +1096,10 @@ if (typeof document !== 'undefined') (() => {
             ${r.act && r.act.dark && !r.act.name.includes('诅咒') ? '<span class="tag dark">诅咒</span>' : ''}</td>`;
       tb.appendChild(tr);
     });
-    // 10 槽法袍的完整决策树动辄 1000+ 行，默认先给「表」；用户手动点过「树/表」就尊重他的选择
-    if (!ui.polPinned) ui.polView = lines.length > 400 ? 'table' : 'tree';
+    // 视图永远默认「树」（2026-12-30 老大要求：树再大也不自动切表；只有手动点右上角「表」才切）
     const noteEl = $('#polNote');
     if (noteEl) noteEl.textContent = '没出现的分支 = DP 判定继续砸不划算（期望成本已高于换一件新装备），直接扔掉重开。同一状态在不同分支里会重复出现，各自标的是"这条分支走到它"的概率。'
-      + (lines.length > 400 ? `（这套 10 槽策略的完整树有 ${lines.length} 行，默认先看「表」；右上角点「树」可切回去）` : '');
+      + (lines.length > 400 ? `（这套策略的完整树有 ${lines.length} 行，嫌长可点右上角「表」看）` : '');
     // 视图切换
     const isTree = ui.polView !== 'table';
     $('#polTreeWrap').classList.toggle('hidden', !isTree);
