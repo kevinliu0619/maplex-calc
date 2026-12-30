@@ -95,6 +95,8 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
 @media(max-width:1300px){.kpis,.kpis.six{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:900px){.split{grid-template-columns:1fr}.kpis,.kpis.six{grid-template-columns:repeat(2,1fr)}}
 .cfggrid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+.cfgcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cfgcol>.card:last-child{flex:1 1 auto}
 .cfggrid>.card{margin-bottom:0;min-width:0}
 @media(min-width:1480px){.cfggrid{grid-template-columns:minmax(420px,560px) minmax(0,1fr)}}
 @media(max-width:640px){main{padding:0 10px 40px} header{padding:12px 12px 8px} .card{padding:12px 12px}
@@ -197,6 +199,7 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
 <main>
 
   <div class="cfggrid">
+  <div class="cfgcol">
   <div class="card">
     <h2>① 装备 <span class="hint" id="eqHint">单边银色耳环 · 5 槽 · 基础智 0</span></h2>
     <div class="row">
@@ -210,6 +213,18 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
       <div class="field"><label>装备单价（meso）</label><input type="number" id="eqPrice" value="3500"></div>
       <div class="field"><label>1 智力折合魔攻</label><input type="number" id="rate" value="1" step="0.5"></div>
     </div>
+  </div>
+
+  <!-- 目标 T 放在两个页签上面：最优策略和「成本 / 售价表」的胚子对比都按它算 -->
+  <div class="card" id="targetCard">
+    <h2>③ 目标 <span class="hint">“最少花多少钱，稳定砸出 T 点折算魔攻”</span></h2>
+    <div class="row">
+      <div class="field"><label>目标 T（折算魔攻 / 法袍=总智力，含基础）</label><input type="number" id="optTarget" value="16" min="1"></div>
+      <button class="primary" id="runOpt" title="按目标 T 重算：最优策略 + 成本 / 售价表（含下面的胚子对比）都跟着走">重新计算</button>
+      <button class="chip on" id="salvTog" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button>
+    </div>
+    <div class="note" id="optHint" style="margin-top:6px"></div>
+  </div>
   </div>
 
   <div class="card">
@@ -239,15 +254,6 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
 
   <!-- ============ 最优策略 ============ -->
   <section id="tab-best" class="hidden">
-    <div class="card">
-      <h2>目标 <span class="hint">“最少花多少钱，稳定砸出 T 点折算魔攻”</span></h2>
-      <div class="row">
-        <div class="field"><label>目标 T（折算魔攻 / 法袍=总智力，含基础）</label><input type="number" id="optTarget" value="16" min="1"></div>
-        <button class="primary" id="runOpt">计算最优策略</button>
-        <button class="chip on" id="salvTog" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button>
-        <span class="note" id="optHint"></span>
-      </div>
-    </div>
     <div class="kpis" id="optKpis"></div>
     <div class="note" id="optFormula" style="margin:8px 2px 0"></div>
     <div class="twocol">
@@ -935,12 +941,26 @@ if (typeof document !== 'undefined') (() => {
   }
 
   /* ---------- Tab 2 渲染 ---------- */
+  /* ③ 目标卡下面的提示行——两个页签共用，所以单独算（renderAll 里统一刷新） */
+  function targetHintText(){
+    const T = ui.optT, maxR = Calc.maxReach(cfg);
+    if (!Calc.enabled(cfg).length) return '这组的卷轴一张都没勾（无行情的卷轴价 0，先把价格填上再勾）';
+    if (T > maxR) return `目标 ${T} 不可达（当前最高 ${maxR} 点）`;
+    const reach = Calc.reachableSet(cfg);
+    let naHint = '';
+    if (!reach.has(T)){
+      let t2 = T; while (t2 <= maxR && !reach.has(t2)) t2++;
+      naHint = ` · ${T} 点凑不出（每槽只能 ${gainTxt()}），等价于「≥${t2}」`;
+    }
+    return `档位：${T} 点 · 最高可达 ${maxR} 点 · 按“砸到达标”最小化期望成本${naHint}`;
+  }
+
   function renderOpt(){
     const T = ui.optT;
     const maxR = Calc.maxReach(cfg);
     const hint = $('#optHint');
-    if (!Calc.enabled(cfg).length){ hint.textContent = '这组的卷轴一张都没勾（无行情的卷轴价 0，先把价格填上再勾）'; $('#optKpis').innerHTML=''; return; }
-    if (T > maxR){ hint.textContent = `目标 ${T} 不可达（当前最高 ${maxR} 点）`; $('#optKpis').innerHTML=''; return; }
+    if (!Calc.enabled(cfg).length){ hint.textContent = targetHintText(); $('#optKpis').innerHTML=''; return; }
+    if (T > maxR){ hint.textContent = targetHintText(); $('#optKpis').innerHTML=''; return; }
     const sv = salvFn();
     const be = Calc.breakEven(cfg, T);
     if (!be){ hint.textContent = '无法计算'; return; }
@@ -959,13 +979,7 @@ if (typeof document !== 'undefined') (() => {
     }).filter(x => x.n >= 0.05).sort((a, b) => b.n - a.n)
       .map(x => ({label: x.label, n: Math.ceil(x.n - 1e-9)}));
     const prep = {items: prepItems, total: prepItems.reduce((a, b) => a + b.n, 0)};
-    const reach = Calc.reachableSet(cfg);
-    let naHint = '';
-    if (!reach.has(T)){
-      let t2 = T; while (t2 <= maxR && !reach.has(t2)) t2++;
-      naHint = ` · ${T} 点凑不出（每槽只能 ${gainTxt()}），等价于「≥${t2}」`;
-    }
-    hint.textContent = `档位：${T} 点 · 最高可达 ${maxR} 点 · 按“砸到达标”最小化期望成本${naHint}`;
+    hint.textContent = targetHintText();
     $('#optKpis').innerHTML = `
       <div class="kpi accent"><div class="k">保本售价（最小期望总成本${sv ? ' · 含回血' : ''}）</div><div class="v">${fmtM(beNet)}</div>
         <div class="n">${sv ? (beNet < be.cost - 1 ? `扣掉半成品回收（按成本/售价表保本价）；不算回血：${fmtM(be.cost)}` : `本档没有带分的半成品；不算回血：${fmtM(be.cost)}`) : '含装备，砸到达标为止'}</div></div>
@@ -1538,6 +1552,7 @@ if (typeof document !== 'undefined') (() => {
   function renderAll(){
     document.querySelectorAll('#sqrtOpt').forEach(b => b.classList.toggle('on', ui.sqrt));
     document.querySelectorAll('#salvTog').forEach(b => b.classList.toggle('on', ui.salv));
+    const th = $('#optHint'); if (th) th.textContent = targetHintText();
     if (ui.tab === 'best') renderOpt();
     else { renderPriceTable(); renderCmp(); }
   }
