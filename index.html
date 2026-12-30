@@ -1137,8 +1137,8 @@ if (typeof document !== 'undefined') (() => {
     const curCounts = {};
     sim.history.forEach(h => { curCounts[h.id] = (curCounts[h.id] || 0) + 1; });
     $('#playStats').innerHTML = sim.attempts
-      ? `<span>累计：装备 <b>${sim.attempts}</b> 件 · 花费 <b>${fmtM(sim.total)}</b> · 卷轴 <b>${sim.scrollsUsed}</b> 张（${scrollCountTxt(sim.scrollCounts || {})}）</span>`
-        + `<span>本轮：卷轴 <b>${sim.history.length}</b> 张（${scrollCountTxt(curCounts)}）· 花费 <b>${fmtM(sim.spent + cfg.equip.price)}</b></span>`
+      ? `<span>累计：装备 <b>${sim.attempts}</b> 件 · 卷轴 <b>${sim.scrollsUsed}</b> 张（${scrollCountTxt(sim.scrollCounts || {})}） · 花费 <b>${fmtM(sim.total)}</b></span>`
+        + `<span>本轮：卷轴 <b>${sim.history.length}</b> 张（${scrollCountTxt(curCounts)}） · 花费 <b>${fmtM(sim.spent + cfg.equip.price)}</b></span>`
       : '';
     const log = sim.history.map((h, i) => {
       const c = h.outcome === 'ok' ? 'edge-ok' : (h.outcome === 'dead' ? 'edge-dead' : 'edge-fail');
