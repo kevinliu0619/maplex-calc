@@ -243,7 +243,6 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
       <h2>目标 <span class="hint">“最少花多少钱，稳定砸出 T 点折算魔攻”</span></h2>
       <div class="row">
         <div class="field"><label>目标 T（折算魔攻 / 法袍=总智力，含基础）</label><input type="number" id="optTarget" value="16" min="1"></div>
-        <div class="field"><label>成品售价（留空 = 按保本价）</label><input type="number" id="optPrice" placeholder="自动"></div>
         <button class="primary" id="runOpt">计算最优策略</button>
         <button class="chip on" id="salvTog" title="把未达标但有分的半成品按「成本 / 售价表」里该点数的保本价折成钱，从成本里抵掉再算保本价（例：14 点按 1543 万回收）。策略本身不变，只做记账">含半成品回血</button>
         <span class="note" id="optHint"></span>
@@ -255,8 +254,8 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
       <div class="tcol">
         <div class="card" id="playCard">
           <h2>实战模拟 <span class="hint">照着决策树砸：点一张卷就按真实概率掷一次，树上会高亮你现在落在哪一格</span>
-            <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
-              <span class="note" id="playStats"></span>
+            <span style="margin-left:auto;display:flex;gap:8px;align-items:center;justify-content:flex-end;min-width:0;flex:1">
+              <span class="note" id="playStats" style="line-height:1.6;display:flex;flex-wrap:wrap;gap:0 14px;justify-content:flex-end"></span>
             </span>
           </h2>
           <div class="row" style="align-items:stretch;gap:12px">
@@ -709,7 +708,7 @@ if (typeof document !== 'undefined') (() => {
     rate: 1,
     scrolls: scrollMem.earring
   };
-  const ui = {tab:'best', optT:16, optP:null, sqrt:true, polView:'tree', polPinned:false, auto10:false, bagFilter:'all', bagSort:'asc', salv:true};
+  const ui = {tab:'best', optT:16, sqrt:true, polView:'tree', polPinned:false, auto10:false, bagFilter:'all', bagSort:'asc', salv:true};
 
   /* ---------- 装备：先选类型（耳环 / 法袍 …），再选该类型下的具体装备 ---------- */
   const eqType = $('#eqType'), eqSel = $('#equipSel');
@@ -873,12 +872,9 @@ if (typeof document !== 'undefined') (() => {
     if (!be){ hint.textContent = '无法计算'; return; }
     const beSalv = sv ? Calc.expSalvage(T, be, sv) : 0;      // 每件期望回收（老策略的终局分布）
     const beNet = (sv && be.q > 0) ? (cfg.equip.price + be.scrollCost - beSalv) / be.q : be.cost;
-    const P = ui.optP != null ? ui.optP : beNet;
-    const priceMode = ui.optP != null;
-    const res = priceMode ? Calc.bestAtPrice(cfg, T, P) : null;
-    const chosen = priceMode ? res : be;          // 展示的策略 = 该售价下最优 / 保本最优
+    const P = beNet;
+    const chosen = be;                            // 展示的策略 = 保本最优（售价模式已删）
     const salvExp = sv ? Calc.expSalvage(T, chosen, sv) : 0;
-    const profit = priceMode ? res.profit + salvExp : 0;
     const tries = chosen.q > 0 ? 1/chosen.q : Infinity;
     /* 预计卷轴准备：每次尝试的期望张数 ÷ 达标率 = 冲 1 件达标品的期望张数，再向上取整成「要买几张」 */
     const usage = (chosen.pol && chosen.q > 0) ? Calc.scrollUsage(cfg, T, chosen.pol) : {};
@@ -895,7 +891,7 @@ if (typeof document !== 'undefined') (() => {
       let t2 = T; while (t2 <= maxR && !reach.has(t2)) t2++;
       naHint = ` · ${T} 点凑不出（每槽只能 ${gainTxt()}），等价于「≥${t2}」`;
     }
-    hint.textContent = `档位：${T} 点 · 最高可达 ${maxR} 点 · ${priceMode ? '按售价 P 最大化期望利润' : '按“砸到达标”最小化期望成本'}${naHint}`;
+    hint.textContent = `档位：${T} 点 · 最高可达 ${maxR} 点 · 按“砸到达标”最小化期望成本${naHint}`;
     $('#optKpis').innerHTML = `
       <div class="kpi accent"><div class="k">保本售价（最小期望总成本${sv ? ' · 含回血' : ''}）</div><div class="v">${fmtM(beNet)}</div>
         <div class="n">${sv ? (beNet < be.cost - 1 ? `扣掉半成品回收（按成本/售价表保本价）；不算回血：${fmtM(be.cost)}` : `本档没有带分的半成品；不算回血：${fmtM(be.cost)}`) : '含装备，砸到达标为止'}</div></div>
@@ -907,10 +903,8 @@ if (typeof document !== 'undefined') (() => {
         <div class="n">${sv && salvExp > 1 ? `单次尝试的期望卷轴支出；另回收半成品 ${fmtM(salvExp)}` : '单次尝试的期望卷轴支出'}</div></div>
       <div class="kpi"><div class="k">预计卷轴准备</div><div class="v">${prep.total} 张</div>
         <div class="n">${prep.items.length ? prep.items.map(x => `${x.label} ×${x.n}`).join(' · ') : '—'}　（冲 1 件达标品，期望张数向上取整）</div></div>
-      ${priceMode ? `<div class="kpi ${profit > 0.5 ? 'good' : (profit < -0.5 ? 'bad' : '')}"><div class="k">按售价 ${fmtM(P)} 的期望利润</div>
-        <div class="v">${profit >= 0 ? '+' : '−'}${fmtM(Math.abs(profit))}</div>
-        <div class="n">售价 × 达标率${sv && salvExp > 1 ? ' + 半成品回收' : ''} − 卷轴费 − 装备</div></div>` : ''}`;
-    $('#optKpis').className = 'kpis' + (priceMode ? ' six' : '');
+`;
+    $('#optKpis').className = 'kpis';
     // 保本售价的算式（把 KPI 里的四个数串起来，方便核对）
     $('#optFormula').innerHTML = sv
       ? `保本售价怎么来的：<b>（装备 ${Math.round(cfg.equip.price).toLocaleString()} + 每件期望卷轴费 ${fmtM(chosen.scrollCost)}`
@@ -1041,7 +1035,7 @@ if (typeof document !== 'undefined') (() => {
   function simInit(pol, T, P, q){
     stopAuto10();
     ui.sim = {pol, target:T, sig: simSignature(T, P), q: q || 0, s: cfg.equip.slots, m: Calc.base(cfg),
-              alive:true, done:false, nid:'0', history:[], spent:0, attempts:0, total:0,
+              alive:true, done:false, nid:'0', history:[], spent:0, attempts:0, total:0, scrollsUsed:0,
               bag:[], bagged:false};
     simNewEarring();
   }
@@ -1128,8 +1122,9 @@ if (typeof document !== 'undefined') (() => {
     ab.classList.toggle('run', !!ui.auto10);
     ab.textContent = ui.auto10 ? `停止海选（已试 ${sim.attempts} 只）` : '自动海选 10% 胚子';
 
-    $('#playStats').textContent = sim.attempts
-      ? `第 ${sim.attempts} 件装备 · 本件已花 ${fmtM(sim.spent + cfg.equip.price)} · 累计 ${fmtM(sim.total)}`
+    $('#playStats').innerHTML = sim.attempts
+      ? `<span style="white-space:nowrap">累计：装备 <b>${sim.attempts}</b> 件 · 卷轴 <b>${sim.scrollsUsed}</b> 张 · 花费 <b>${fmtM(sim.total)}</b></span>`
+        + `<span style="white-space:nowrap">本轮：卷轴 <b>${sim.history.length}</b> 张 · 花费 <b>${fmtM(sim.spent + cfg.equip.price)}</b></span>`
       : '';
     const log = sim.history.map((h, i) => {
       const c = h.outcome === 'ok' ? 'edge-ok' : (h.outcome === 'dead' ? 'edge-dead' : 'edge-fail');
@@ -1273,7 +1268,7 @@ if (typeof document !== 'undefined') (() => {
     if (r < k.p){ outcome = 'ok'; nm = sim.m + g; }
     else if (r < k.p + (1 - k.p) * k.destroy){ outcome = 'dead'; }
     else { outcome = 'fail'; }
-    sim.spent += k.price; sim.total += k.price;
+    sim.spent += k.price; sim.total += k.price; sim.scrollsUsed += 1;
     sim.history.push({name: shortName(k), outcome, s: ns, m: nm});
     if (outcome === 'dead') sim.alive = false;
     sim.s = ns; sim.m = nm;
@@ -1408,8 +1403,7 @@ if (typeof document !== 'undefined') (() => {
           <td class="num">${fmtM(be.scrollCost)}</td>
           <td class="num">${fmtM(netC / T)}</td>
           <td>${first && first.act ? shortName(first.act) : '—'}</td>`;
-        tr.onclick = () => { ui.optT = T; ui.optP = null; $('#optTarget').value = T; $('#optPrice').value = '';
-          setTab('best'); renderOpt(); };
+        tr.onclick = () => { ui.optT = T; $('#optTarget').value = T; setTab('best'); renderOpt(); };
         tb.appendChild(tr);
       });
     });
@@ -1470,12 +1464,9 @@ if (typeof document !== 'undefined') (() => {
 
   $('#runOpt').onclick = () => {
     ui.optT = Math.max(1, +$('#optTarget').value || 1);
-    const pv = $('#optPrice').value.trim();
-    ui.optP = pv === '' ? null : Math.max(0, +pv);
     renderOpt();
   };
   $('#optTarget').onchange = () => $('#runOpt').click();
-  $('#optPrice').onchange = () => $('#runOpt').click();
   $('#sqrtOpt').onclick = () => { ui.sqrt = !ui.sqrt; renderAll(); };
   $('#salvTog').onclick = () => { ui.salv = !ui.salv; renderAll(); };
   $('#viewTree').onclick = () => { ui.polView = 'tree'; ui.polPinned = true; renderAll(); };
