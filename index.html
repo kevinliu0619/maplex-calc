@@ -971,7 +971,7 @@ if (typeof document !== 'undefined') (() => {
     const chosen = be;                            // 展示的策略 = 保本最优（售价模式已删）
     const salvExp = sv ? Calc.expSalvage(T, chosen, sv) : 0;
     const tries = chosen.q > 0 ? 1/chosen.q : Infinity;
-    /* 预计卷轴准备：每次尝试的期望张数 ÷ 达标率 = 冲 1 件达标品的期望张数，再向上取整成「要买几张」 */
+    /* 期望消耗卷轴：每次尝试的期望张数 ÷ 达标率 = 冲 1 件达标品的期望张数，再向上取整成「要买几张」 */
     const usage = (chosen.pol && chosen.q > 0) ? Calc.scrollUsage(cfg, T, chosen.pol) : {};
     const prepItems = Object.entries(usage).map(([id, per]) => {
       const k = cfg.scrolls.find(x => String(x.id) === String(id)) || {};
@@ -980,7 +980,7 @@ if (typeof document !== 'undefined') (() => {
     }).filter(x => x.n >= 0.05).sort((a, b) => b.n - a.n)
       .map(x => ({label: x.label, n: Math.ceil(x.n - 1e-9)}));
     const prep = {items: prepItems, total: prepItems.reduce((a, b) => a + b.n, 0)};
-    /* 预计产出半成品：终局里「没达标但加过点」的那些件（点数 > 基础），冲 1 件达标品的期望件数；回收价 = 成本/售价表该点数档的保本价 */
+    /* 期望产出半成品：终局里「没达标但加过点」的那些件（点数 > 基础），冲 1 件达标品的期望件数；回收价 = 成本/售价表该点数档的保本价 */
     const fmtN = v => { const d = v >= 100 ? 0 : (v >= 10 ? 1 : (v >= 1 ? 2 : 3)); return String(+v.toFixed(d)); };
     const baseNow = Calc.base(cfg);
     let halfTotal = 0, halfVal = 0, junkN = 0;
@@ -1009,14 +1009,12 @@ if (typeof document !== 'undefined') (() => {
         <div class="n">下面这套策略在一件装备内的成功率</div></div>
       <div class="kpi"><div class="k">期望消耗装备</div><div class="v">${isFinite(tries)?tries.toFixed(1):'∞'}</div>
         <div class="n">破碎 / 失败后重来</div></div>
-      <div class="kpi"><div class="k">每件卷轴费</div><div class="v">${fmtM(chosen.scrollCost)}</div>
-        <div class="n">${sv && salvExp > 1 ? `单次尝试的期望卷轴支出；另回收半成品 ${fmtM(salvExp)}` : '单次尝试的期望卷轴支出'}</div></div>
-      <div class="kpi"><div class="k">预计卷轴准备</div><div class="v">${prep.total} 张</div>
+      <div class="kpi"><div class="k">期望消耗卷轴</div><div class="v">${prep.total} 张</div>
         <div class="n">${prep.items.length ? prep.items.map(x => `${x.label} ×${x.n}`).join(' · ') : '—'}　（冲 1 件达标品，期望张数向上取整）</div></div>
-      <div class="kpi" title="${halfTip}"><div class="k">预计产出半成品</div><div class="v">${halfTotal > 1e-9 ? fmtN(halfTotal) + ' 件' : '0 件'}</div>
+      <div class="kpi" title="${halfTip}"><div class="k">期望产出半成品</div><div class="v">${halfTotal > 1e-9 ? fmtN(halfTotal) + ' 件' : '0 件'}</div>
         <div class="n">${halfTotal > 1e-9 ? halfLines + junkTxt : '这套策略不会留下半成品'}</div></div>
 `;
-    $('#optKpis').className = 'kpis six';
+    $('#optKpis').className = 'kpis';
     // 保本售价的算式（把 KPI 里的四个数串起来，方便核对）
     $('#optFormula').innerHTML = sv
       ? `保本售价怎么来的：<b>（装备 ${Math.round(cfg.equip.price).toLocaleString()} + 每件期望卷轴费 ${fmtM(chosen.scrollCost)}`
