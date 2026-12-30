@@ -421,6 +421,24 @@ const GLOVES = [
   [1082064,"黑精灵手套（40 级）",5,4,0,3000000]
 ];
 
+/* 眼部装饰组：眼饰智力卷（10% 智3 / 30% 诅咒 智3 / 60% 智1 / 70% 诅咒 智1 / 100% 智1）
+   —— 10% 卷（2040205）在 maplex 上是占位价 1（无行情），默认不勾、价 0，勾之前先填价
+   价格全部来自 maplex marketPrices（overrides 里没有眼饰卷）；60% 只要 85,000，等于白送 */
+const EYE_SCROLL_DEF = [
+  {id:2040205,name:'眼部装饰智力卷轴 10%',short:'10%',p:0.10,int:3,matk:0,destroy:0,   price:0,       enabled:false,dark:false,note:'无行情·填价再勾'},
+  {id:2040208,name:'眼部装饰智力诅咒卷轴 30%',short:'诅咒 30%',p:0.30,int:3,matk:0,destroy:0.5, price:4299999, enabled:true, dark:true},
+  {id:2040206,name:'眼部装饰智力卷轴 60%',short:'60%',p:0.60,int:1,matk:0,destroy:0,   price:85000,   enabled:true, dark:false},
+  {id:2040209,name:'眼部装饰智力诅咒卷轴 70%',short:'诅咒 70%',p:0.70,int:1,matk:0,destroy:0.5, price:25000,   enabled:true, dark:true},
+  {id:2040207,name:'眼部装饰智力卷轴 100%',short:'100%',p:1.00,int:1,matk:0,destroy:0,   price:3589999, enabled:true, dark:false}
+];
+
+/* 眼部装饰组：可选的就两只全职业 7 槽面具（自身无智力）
+   狸猫 1022058（35 级）天然 9,999,999（站上另有 9智 7899 万）；狐猴 1022060（45 级）满属性 8,999,999，便宜一点点 */
+const EYES = [
+  [1022058,"狸猫（35 级 · 全职业）",7,0,0,9999999,0,"天然 9,999,999（站上另有 9智 7899 万）"],
+  [1022060,"狐猴（45 级 · 全职业）",7,0,0,8999999,0,"满属性 8,999,999"]
+];
+
 /* 装备类型（以后加武器等：往这里追加一个组就行） */
 const optStd = e => `${e[1]}（${e[2]} 槽 / 智${e[3]}${e[4] ? ' 魔攻' + e[4] : ''}）`;
 const EQUIP_GROUPS = [
@@ -431,6 +449,8 @@ const EQUIP_GROUPS = [
   {key:'shield', typeName:'盾牌', label:'法师盾牌（7 / 10 槽）', word:'盾牌', defaultId:1092021, defAdd:18, equips:SHIELDS, scrolls:SHIELD_SCROLL_DEF,
    opt:optStd},
   {key:'glove', typeName:'手套', label:'手套（5 / 6 / 7 槽）', word:'手套', defaultId:1082228, defAdd:18, equips:GLOVES, scrolls:GLOVE_SCROLL_DEF,
+   opt:optStd},
+  {key:'eye', typeName:'眼饰', label:'眼部装饰（7 槽）', word:'眼饰', defaultId:1022058, defAdd:9, equips:EYES, scrolls:EYE_SCROLL_DEF,
    opt:optStd}
 ];
 
@@ -626,7 +646,8 @@ if (typeof document !== 'undefined') (() => {
     earring: SCROLL_DEF.map(s => ({...s})),
     overall: OVERALL_SCROLL_DEF.map(s => ({...s})),
     shield: SHIELD_SCROLL_DEF.map(s => ({...s})),
-    glove: GLOVE_SCROLL_DEF.map(s => ({...s}))
+    glove: GLOVE_SCROLL_DEF.map(s => ({...s})),
+    eye: EYE_SCROLL_DEF.map(s => ({...s}))
   };
   const cfg = {
     setKey: 'earring',
@@ -705,6 +726,7 @@ if (typeof document !== 'undefined') (() => {
         <td><input type="checkbox" ${s.enabled ? 'checked' : ''} data-k="enabled"></td>
         <td>${s.name}${s.dark ? '<span class="tag dark">诅咒</span>' : ''}
             ${s.event ? '<span class="tag">活动道具</span>' : ''}
+            ${s.note ? `<span class="tag">${s.note}</span>` : ''}
             ${s.custom ? '<span class="tag">自定义</span>' : ''}</td>
         <td class="num"><input class="sm" type="number" step="1" min="0" max="100" value="${+(s.p*100).toFixed(2)}" data-k="p"> %</td>
         <td class="num"><input class="sm" type="number" value="${s.int}" data-k="int"></td>
