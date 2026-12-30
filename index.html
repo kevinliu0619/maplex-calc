@@ -255,7 +255,7 @@ button.chip.on{color:var(--accent);border-color:#c3d5fb;background:var(--accent-
         <div class="card" id="playCard">
           <h2>实战模拟 <span class="hint">照着决策树砸：点一张卷就按真实概率掷一次，树上会高亮你现在落在哪一格</span>
             <span style="margin-left:auto;display:flex;gap:8px;align-items:center;justify-content:flex-end;min-width:0;flex:1">
-              <span class="note" id="playStats" style="line-height:1.6;display:flex;flex-wrap:wrap;gap:0 14px;justify-content:flex-end"></span>
+              <span class="note" id="playStats" style="line-height:1.65;display:flex;flex-direction:column;align-items:flex-end;text-align:right"></span>
             </span>
           </h2>
           <div class="row" style="align-items:stretch;gap:12px">
@@ -1026,6 +1026,18 @@ if (typeof document !== 'undefined') (() => {
     applyHighlight(false);
   }
 
+  /* 卷轴张数明细：「10% ×2、诅咒 30% ×1」（按卷轴表顺序；表里没有的自定义/失效卷排最后） */
+  function scrollCountTxt(counts){
+    const out = [];
+    cfg.scrolls.forEach(s => { if (counts[s.id]) out.push(`${shortName(s)} ×${counts[s.id]}`); });
+    Object.keys(counts).forEach(id => {
+      if (!counts[id]) return;
+      const known = cfg.scrolls.some(s => String(s.id) === String(id));
+      if (!known) out.push(`#${id} ×${counts[id]}`);
+    });
+    return out.length ? out.join('、') : '—';
+  }
+
   /* ---------- 实战模拟 ---------- */
   function simSignature(T, P){
     return JSON.stringify([T, P, cfg.equip.slots, cfg.equip.baseInt, cfg.equip.baseMatk, cfg.equip.price, cfg.rate,
@@ -1035,7 +1047,7 @@ if (typeof document !== 'undefined') (() => {
   function simInit(pol, T, P, q){
     stopAuto10();
     ui.sim = {pol, target:T, sig: simSignature(T, P), q: q || 0, s: cfg.equip.slots, m: Calc.base(cfg),
-              alive:true, done:false, nid:'0', history:[], spent:0, attempts:0, total:0, scrollsUsed:0,
+              alive:true, done:false, nid:'0', history:[], spent:0, attempts:0, total:0, scrollsUsed:0, scrollCounts:{},
               bag:[], bagged:false};
     simNewEarring();
   }
@@ -1122,9 +1134,11 @@ if (typeof document !== 'undefined') (() => {
     ab.classList.toggle('run', !!ui.auto10);
     ab.textContent = ui.auto10 ? `停止海选（已试 ${sim.attempts} 只）` : '自动海选 10% 胚子';
 
+    const curCounts = {};
+    sim.history.forEach(h => { curCounts[h.id] = (curCounts[h.id] || 0) + 1; });
     $('#playStats').innerHTML = sim.attempts
-      ? `<span style="white-space:nowrap">累计：装备 <b>${sim.attempts}</b> 件 · 卷轴 <b>${sim.scrollsUsed}</b> 张 · 花费 <b>${fmtM(sim.total)}</b></span>`
-        + `<span style="white-space:nowrap">本轮：卷轴 <b>${sim.history.length}</b> 张 · 花费 <b>${fmtM(sim.spent + cfg.equip.price)}</b></span>`
+      ? `<span>累计：装备 <b>${sim.attempts}</b> 件 · 花费 <b>${fmtM(sim.total)}</b> · 卷轴 <b>${sim.scrollsUsed}</b> 张（${scrollCountTxt(sim.scrollCounts || {})}）</span>`
+        + `<span>本轮：卷轴 <b>${sim.history.length}</b> 张（${scrollCountTxt(curCounts)}）· 花费 <b>${fmtM(sim.spent + cfg.equip.price)}</b></span>`
       : '';
     const log = sim.history.map((h, i) => {
       const c = h.outcome === 'ok' ? 'edge-ok' : (h.outcome === 'dead' ? 'edge-dead' : 'edge-fail');
@@ -1269,7 +1283,8 @@ if (typeof document !== 'undefined') (() => {
     else if (r < k.p + (1 - k.p) * k.destroy){ outcome = 'dead'; }
     else { outcome = 'fail'; }
     sim.spent += k.price; sim.total += k.price; sim.scrollsUsed += 1;
-    sim.history.push({name: shortName(k), outcome, s: ns, m: nm});
+    sim.scrollCounts[k.id] = (sim.scrollCounts[k.id] || 0) + 1;
+    sim.history.push({id: k.id, name: shortName(k), outcome, s: ns, m: nm});
     if (outcome === 'dead') sim.alive = false;
     sim.s = ns; sim.m = nm;
 
